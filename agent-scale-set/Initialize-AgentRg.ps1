@@ -54,8 +54,8 @@
 
   az deployment sub create `
     --name "agent-init-rg-$(Get-Date -Format 'yyyyMMddHHmmss')" `
-    --template-file 'agent-init-rg.bicep' `
     --location 'australiaeast' `
+    --template-file 'agent-init-rg.bicep' `
     --parameters `
         ulaGlobalId=$((Get-FileHash -InputStream ([IO.MemoryStream]::new([Text.Encoding]::UTF8.GetBytes((az account show --query id --output tsv))))).Hash.Substring(0, 10)) `
         vnetId=4c `
@@ -78,8 +78,6 @@ param(
     [string]$VnetId = $ENV:DEPLOY_HUB_VNET_ID ?? ("4c")
 )
 
-$ErrorActionPreference = 'Stop'
-
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
@@ -92,8 +90,8 @@ $deploymentName = "agent-init-rg-$(Get-Date -Format 'yyyyMMddHHmmss')"
 Write-Verbose "Starting deployment '$deploymentName'"
 az deployment sub create `
     --name $deploymentName `
-    --template-file $templateFile `
     --location $Region `
+    --template-file $templateFile `
     --parameters `
         purpose=$Purpose `
         environment=$Environment `
