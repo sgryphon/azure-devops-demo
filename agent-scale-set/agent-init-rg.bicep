@@ -20,7 +20,7 @@ param ulaGlobalId string = '123456789a'
 @minLength(2)
 @maxLength(2)
 @description('Two-hex-char vnet id (00-ff).')
-param vnetId string = '4c'
+param vnetId string = '0a'
 
 // Parse a single lowercase hex character ('0'-'f') to its 0-15 integer value.
 // Bicep's int() is decimal-only; indexOf on the hex alphabet gives us the value

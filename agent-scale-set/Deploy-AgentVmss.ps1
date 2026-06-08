@@ -54,12 +54,12 @@
 
   az deployment group create `
     --name "agent-vmss-$(Get-Date -Format 'yyyyMMddHHmmss')" `
-    --resource-group 'rg-demo-agent-001'
+    --resource-group 'rg-demo-agent-001' `
     --template-file 'agent-main.bicep' `
     --parameters `
-        orgId=$("0x$((az account show --query id --output tsv).Substring(0,4))")
+        orgId=$("0x$((az account show --query id --output tsv).Substring(0,4))") `
         ulaGlobalId=$((Get-FileHash -InputStream ([IO.MemoryStream]::new([Text.Encoding]::UTF8.GetBytes((az account show --query id --output tsv))))).Hash.Substring(0, 10)) `
-        vnetId=4c `
+        vnetId=0a `
     --output table
 
 #>

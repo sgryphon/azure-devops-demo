@@ -58,7 +58,7 @@
     --template-file 'agent-init-rg.bicep' `
     --parameters `
         ulaGlobalId=$((Get-FileHash -InputStream ([IO.MemoryStream]::new([Text.Encoding]::UTF8.GetBytes((az account show --query id --output tsv))))).Hash.Substring(0, 10)) `
-        vnetId=4c `
+        vnetId=0a `
     --output table
 
 #>
@@ -75,7 +75,7 @@ param(
     ## Ten character IPv6 Unique Local Address GlobalID to use (default hash of subscription ID)
     [string]$UlaGlobalId = $ENV:DEPLOY_GLOBAL_ID ?? (Get-FileHash -InputStream ([IO.MemoryStream]::new([Text.Encoding]::UTF8.GetBytes((az account show --query id --output tsv))))).Hash.Substring(0, 10),
     ## Two character IPv6 Unique Local Address vnet ID to use for core subnet (default 01)
-    [string]$VnetId = $ENV:DEPLOY_HUB_VNET_ID ?? ("4c")
+    [string]$VnetId = $ENV:DEPLOY_HUB_VNET_ID ?? ("0a")
 )
 
 Set-StrictMode -Version Latest

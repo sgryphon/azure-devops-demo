@@ -1,84 +1,90 @@
-targetScope = 'resourceGroup'
+@description('Workload / business-unit identifier.')
+param purpose string = 'Demo'
 
-@description('Azure region.')
-param location string = resourceGroup().location
+@description('Environment tag (e.g. Dev, Test, Prod).')
+param environment string = 'Dev'
 
-@description('4-hex-char suffix (first 4 hex chars of SHA256(subscription id)) used on globally-unique names per AGENTS.md.')
-@minLength(4)
-@maxLength(4)
-param orgId string
+@description('For globally-unique names')
+param orgId string = '0xDE30'
 
-@description('IPv4 vnet prefix, deterministic per AGENTS.md (10.<gg>.<vv>.0/24).')
-param addressPrefixV4 string
+@description('Instance suffix for resource names.')
+param instance string = '001'
 
-@description('IPv6 vnet prefix, deterministic per AGENTS.md (fd<gg>:<gggg>:<gggg>:<vv>00::/56).')
-param addressPrefixV6 string
+@minLength(10)
+@maxLength(10)
+@description('10 hex chars ULA Global ID.')
+param ulaGlobalId string = '123456789a'
 
-@description('IPv4 subnet prefix inside the vnet (e.g. /27).')
-param subnetPrefixV4 string
+@minLength(2)
+@maxLength(2)
+@description('Two-hex-char vnet id (00-ff). IPv4 only uses the last hex char.')
+param vnetId string = '0a'
 
-@description('IPv6 subnet prefix (always /64).')
-param subnetPrefixV6 string
+@minLength(2)
+@maxLength(2)
+@description('Two-hex-char subnet id (00-ff) inside the vnet. IPv4 only uses the last hex char.')
+param subnetId string = '01'
 
-@description('Local admin username for each VM.')
-param adminUsername string = 'azureuser'
-
-@description('SSH public key authorised for the admin user.')
-@secure()
-param sshPublicKey string
-
-@description('Initial VMSS instance count. Azure DevOps manages scaling.')
-@minValue(0)
-@maxValue(1000)
-param instanceCount int = 0
-
-@description('VM SKU; D-series with local SSD (\'ds\') required for ephemeral OS disk.')
+@description('VM SKU. Reserved for the VMSS module added later.')
+#disable-next-line no-unused-params
 param vmSku string = 'Standard_D4ds_v5'
 
+@description('Local admin username. Reserved for the VMSS module added later.')
+#disable-next-line no-unused-params
+param adminUsername string = 'azureuser'
+
+@description('Initial VMSS instance count. Reserved for the VMSS module added later.')
+@minValue(0)
+@maxValue(1000)
+#disable-next-line no-unused-params
+param instanceCount int = 0
+
+// Parse a single lowercase hex character ('0'-'f') to its 0-15 integer value.
+func hexToInt(c string) int => indexOf('0123456789abcdef', c)
+
 var tags = {
-  workload: 'ado-agents'
-  managedBy: 'bicep'
+  DataClassification: 'Non-business'
+  Criticality: 'Low'
+  BusinessUnit: purpose
+  Env: environment
 }
 
-var vnetName = 'vnet-ado-agents-001'
-var subnetName = 'snet-ado-agents'
-var nsgName = 'nsg-ado-agents'
-var natGatewayName = 'ng-ado-agents'
-var natPipName = 'pip-ado-agents-ng-0x${orgId}'
-var vmssName = 'vmss-ado-agents'
+var region = resourceGroup().location
+var vnetName = toLower('vnet-${purpose}-agent-${region}-${instance}')
+var subnetName = toLower('snet-${purpose}-agent-${instance}')
+var nsgName = toLower('nsg-${purpose}-agent-${instance}')
+var natGatewayName = toLower('ng-${purpose}-agent-${instance}')
+var natPipName = toLower('pip-ng-${purpose}-agent-${instance}')
 
-var cloudInitBase64 = loadFileAsBase64('cloud-init.yaml')
+var ulaGlobalLower = toLower(ulaGlobalId)
+var vnetLower = toLower(vnetId)
+var subnetLower = toLower(subnetId)
 
-module network 'agent-vnet.bicep' = {
+// IPv6 subnet: fd<gg>:<gggg>:<gggg>:<vv><ss>::/64
+var subnetPrefixV6 = 'fd${substring(ulaGlobalLower, 0, 2)}:${substring(ulaGlobalLower, 2, 4)}:${substring(ulaGlobalLower, 6, 4)}:${vnetLower}${subnetLower}::/64'
+
+// Vnet /20 IPv4 base is 10.<gg>.<decVnet>.0/20.
+// Within that we carve a /24 per subnet using the subnet id
+var firstByte = (hexToInt(substring(ulaGlobalLower, 0, 1)) * 16) + hexToInt(substring(ulaGlobalLower, 1, 1))
+var decVnet = hexToInt(substring(vnetLower, 1, 1)) * 16
+var decSubnet = hexToInt(substring(subnetLower, 1, 1))
+var subnetPrefixV4 = '10.${firstByte}.${decVnet + decSubnet}.0/24'
+
+module subnet 'agent-subnet.bicep' = {
   params: {
-    location: location
+    location: region
     vnetName: vnetName
     subnetName: subnetName
     nsgName: nsgName
     natGatewayName: natGatewayName
     natPipName: natPipName
-    addressPrefixV4: addressPrefixV4
-    addressPrefixV6: addressPrefixV6
     subnetPrefixV4: subnetPrefixV4
     subnetPrefixV6: subnetPrefixV6
     tags: tags
   }
 }
 
-module vmss 'agent-vmss.bicep' = {
-  params: {
-    location: location
-    vmssName: vmssName
-    vmSku: vmSku
-    instanceCount: instanceCount
-    adminUsername: adminUsername
-    sshPublicKey: sshPublicKey
-    subnetId: network.outputs.subnetId
-    cloudInitBase64: cloudInitBase64
-    tags: tags
-  }
-}
-
-output vmssName string = vmssName
-output vmssId string = vmss.outputs.vmssId
-output subnetId string = network.outputs.subnetId
+output subnetId string = subnet.outputs.subnetId
+output subnetName string = subnetName
+output subnetPrefixV4 string = subnetPrefixV4
+output subnetPrefixV6 string = subnetPrefixV6

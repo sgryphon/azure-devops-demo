@@ -1,7 +1,7 @@
 @description('Azure region for all networking resources.')
 param location string
 
-@description('Virtual network name.')
+@description('Name of the existing virtual network to attach the subnet to.')
 param vnetName string
 
 @description('Subnet name for the agent VMSS.')
@@ -13,16 +13,10 @@ param nsgName string
 @description('NAT gateway name (provides IPv4 outbound egress).')
 param natGatewayName string
 
-@description('Public IP name used by the NAT gateway.')
+@description('Public IP name used by the NAT gateway. Must be globally unique within the subscription.')
 param natPipName string
 
-@description('IPv4 vnet address prefix, e.g. 10.<gg>.<vv>.0/24.')
-param addressPrefixV4 string
-
-@description('IPv6 vnet address prefix, e.g. fd<gg>:<gggg>:<gggg>:<vv>00::/56.')
-param addressPrefixV6 string
-
-@description('IPv4 subnet prefix, e.g. 10.<gg>.<vv>.0/27.')
+@description('IPv4 subnet prefix, e.g. 10.<gg>.<vv>.<ss>/27.')
 param subnetPrefixV4 string
 
 @description('IPv6 subnet prefix (always /64), e.g. fd<gg>:<gggg>:<gggg>:<vv><ss>::/64.')
@@ -30,6 +24,10 @@ param subnetPrefixV6 string
 
 @description('Resource tags.')
 param tags object
+
+resource vnet 'Microsoft.Network/virtualNetworks@2024-05-01' existing = {
+  name: vnetName
+}
 
 resource natPip 'Microsoft.Network/publicIPAddresses@2024-05-01' = {
   name: natPipName
@@ -67,41 +65,88 @@ resource nsg 'Microsoft.Network/networkSecurityGroups@2024-05-01' = {
   location: location
   tags: tags
   properties: {
-    // ADO agents are outbound-only; default deny on inbound is sufficient.
-    securityRules: []
-  }
-}
-
-resource vnet 'Microsoft.Network/virtualNetworks@2024-05-01' = {
-  name: vnetName
-  location: location
-  tags: tags
-  properties: {
-    addressSpace: {
-      addressPrefixes: [
-        addressPrefixV4
-        addressPrefixV6
-      ]
-    }
-    subnets: [
+    securityRules: [
       {
-        name: subnetName
+        // Agent control-plane traffic to Azure DevOps services (TFS, Pipelines, artefacts, etc.).
+        name: 'Allow-AzureDevOps-Out-443'
         properties: {
-          addressPrefixes: [
-            subnetPrefixV4
-            subnetPrefixV6
-          ]
-          networkSecurityGroup: {
-            id: nsg.id
-          }
-          natGateway: {
-            id: natGateway.id
-          }
-          defaultOutboundAccess: false
+          description: 'Outbound HTTPS to Azure DevOps service tag (agent registration, job polling, log upload).'
+          access: 'Allow'
+          direction: 'Outbound'
+          priority: 100
+          protocol: 'Tcp'
+          sourceAddressPrefix: '*'
+          sourcePortRange: '*'
+          destinationAddressPrefix: 'AzureDevOps'
+          destinationPortRange: '443'
+        }
+      }
+      {
+        // General HTTPS to anywhere - package feeds, container registries, GitHub, etc.
+        name: 'Allow-Internet-Out-443'
+        properties: {
+          description: 'Outbound HTTPS for package downloads (apt, npm, NuGet, pip, container registries, GitHub).'
+          access: 'Allow'
+          direction: 'Outbound'
+          priority: 110
+          protocol: 'Tcp'
+          sourceAddressPrefix: '*'
+          sourcePortRange: '*'
+          destinationAddressPrefix: 'Internet'
+          destinationPortRange: '443'
+        }
+      }
+      {
+        // HTTP fallback - many Ubuntu/Debian mirrors and CRL/OCSP endpoints still use port 80.
+        name: 'Allow-Internet-Out-80'
+        properties: {
+          description: 'Outbound HTTP for OS package mirrors, CRL/OCSP responders, and redirectors.'
+          access: 'Allow'
+          direction: 'Outbound'
+          priority: 120
+          protocol: 'Tcp'
+          sourceAddressPrefix: '*'
+          sourcePortRange: '*'
+          destinationAddressPrefix: 'Internet'
+          destinationPortRange: '80'
+        }
+      }
+      {
+        name: 'Deny-All-Out'
+        properties: {
+          description: 'Override the default AllowInternetOutbound; only the explicit allows above may egress.'
+          access: 'Deny'
+          direction: 'Outbound'
+          priority: 4000
+          protocol: '*'
+          sourceAddressPrefix: '*'
+          sourcePortRange: '*'
+          destinationAddressPrefix: '*'
+          destinationPortRange: '*'
         }
       }
     ]
   }
 }
 
-output subnetId string = vnet.properties.subnets[0].id
+resource subnet 'Microsoft.Network/virtualNetworks/subnets@2024-05-01' = {
+  parent: vnet
+  name: subnetName
+  properties: {
+    addressPrefixes: [
+      subnetPrefixV4
+      subnetPrefixV6
+    ]
+    networkSecurityGroup: {
+      id: nsg.id
+    }
+    natGateway: {
+      id: natGateway.id
+    }
+    defaultOutboundAccess: false
+  }
+}
+
+output subnetId string = subnet.id
+output nsgId string = nsg.id
+output natGatewayId string = natGateway.id
