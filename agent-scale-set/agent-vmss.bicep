@@ -5,7 +5,7 @@ param location string
 param vmssName string
 
 @description('VM SKU. D-series with local SSD (\'ds\') is required for ephemeral OS disk.')
-param vmSku string = 'Standard_D4ds_v5'
+param vmSku string = 'Standard_D4s_v6'
 
 @description('Initial instance count. Azure DevOps manages scaling, so 0 is typical.')
 @minValue(0)
@@ -75,10 +75,9 @@ resource vmss 'Microsoft.Compute/virtualMachineScaleSets@2024-07-01' = {
         }
         osDisk: {
           createOption: 'FromImage'
-          caching: 'ReadOnly'
-          diffDiskSettings: {
-            option: 'Local'
-            placement: 'CacheDisk'
+          caching: 'ReadWrite'
+          managedDisk: {
+            storageAccountType: 'StandardSSD_LRS'
           }
         }
       }

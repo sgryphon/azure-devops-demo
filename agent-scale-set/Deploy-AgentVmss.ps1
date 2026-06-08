@@ -81,7 +81,7 @@ param(
     ## Two character IPv6 Unique Local Address vnet ID to use for core subnet (default 01)
     [string]$VnetId = $ENV:DEPLOY_HUB_VNET_ID ?? ("4c"),
     ## Scale set machine size
-    [string]$VmSku = 'Standard_D4ds_v5',
+    [string]$VmSku = 'Standard_D4s_v6',
     ## Scale set admin user name
     [string]$AdminUsername = 'azureuser',
     ## Path to an SSH public key (OpenSSH format) authorised for the admin user.

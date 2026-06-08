@@ -26,7 +26,7 @@ param vnetId string = '0a'
 param subnetId string = '01'
 
 @description('VM SKU.')
-param vmSku string = 'Standard_D4ds_v5'
+param vmSku string = 'Standard_D4s_v6'
 
 @description('Local admin username.')
 param adminUsername string = 'azureuser'
