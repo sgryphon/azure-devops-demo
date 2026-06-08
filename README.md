@@ -13,12 +13,15 @@ az account set --subscription <subscription id>
 ## SSH key for the agent VMs
 
 The VMSS deployment needs an SSH public key to install as the admin user's
-`authorized_keys`. Generate one **inside the `agent-scale-set/` folder** so the
-deployment script picks it up by default:
+`authorized_keys`.
+
+If needed, generate one and place it inside the `agent-scale-set/` folder 
+(or reference the path) so the deployment script picks it up by default:
 
 ```pwsh
 cd agent-scale-set
-ssh-keygen -t ed25519 -f ./agent-ssh.key -N '""' -C 'ado-agent-vmss'
+ssh-keygen -t ed25519 -f ./agent-ssh.key -N '' -C 'ado-agent-vmss'
+Move-Item ./agent-ssh.key.pub ./agent-ssh.pub -Force
 ```
 
 ## Initialise the resource group and network
@@ -46,8 +49,6 @@ Each VM gets a per-instance public IPv6 address for outbound traffic, with a NAT
 Gateway for IPv4 egress. Inbound is blocked by the subnet NSG.
 
 After deployment, register the scale set in Azure DevOps under
-*Project Settings → Agent pools → New → Azure virtual machine scale set* and
+_Project Settings → Agent pools → New → Azure virtual machine scale set_ and
 pick the VMSS named `vmss-demo-agent-001`. ADO installs and registers the agent
 on each instance — the cloud-init only provisions tooling.
-
-

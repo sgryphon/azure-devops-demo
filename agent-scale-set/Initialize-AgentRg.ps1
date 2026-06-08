@@ -74,8 +74,8 @@ param(
     [string]$Instance = $ENV:DEPLOY_INSTANCE ?? '001',
     ## Ten character IPv6 Unique Local Address GlobalID to use (default hash of subscription ID)
     [string]$UlaGlobalId = $ENV:DEPLOY_GLOBAL_ID ?? (Get-FileHash -InputStream ([IO.MemoryStream]::new([Text.Encoding]::UTF8.GetBytes((az account show --query id --output tsv))))).Hash.Substring(0, 10),
-    ## Two character IPv6 Unique Local Address vnet ID to use for core subnet (default 01)
-    [string]$VnetId = $ENV:DEPLOY_HUB_VNET_ID ?? ("0a")
+    ## Two-hex-char vnet id (00-ff). IPv4 only uses the last hex char. (default 0a)
+    [string]$VnetId = $ENV:DEPLOY_VNET_ID ?? ("0a")
 )
 
 Set-StrictMode -Version Latest

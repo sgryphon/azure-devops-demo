@@ -78,14 +78,15 @@ param(
     [string]$Instance = $ENV:DEPLOY_INSTANCE ?? '001',
     ## Ten character IPv6 Unique Local Address GlobalID to use (default hash of subscription ID)
     [string]$UlaGlobalId = $ENV:DEPLOY_GLOBAL_ID ?? (Get-FileHash -InputStream ([IO.MemoryStream]::new([Text.Encoding]::UTF8.GetBytes((az account show --query id --output tsv))))).Hash.Substring(0, 10),
-    ## Two character IPv6 Unique Local Address vnet ID to use for core subnet (default 01)
-    [string]$VnetId = $ENV:DEPLOY_HUB_VNET_ID ?? ("4c"),
+    ## Two-hex-char vnet id (00-ff). IPv4 only uses the last hex char. (default 0a)
+    [string]$VnetId = $ENV:DEPLOY_VNET_ID ?? ("0a"),
+    ## Two-hex-char subnet id (00-ff) inside the vnet. IPv4 only uses the last hex char. (default 01)
+    [string]$SubnetId = $ENV:DEPLOY_SUBNET_ID ?? ("01"),
     ## Scale set machine size
     [string]$VmSku = 'Standard_D4s_v6',
     ## Scale set admin user name
     [string]$AdminUsername = 'azureuser',
-    ## Path to an SSH public key (OpenSSH format) authorised for the admin user.
-    ## Defaults to 'agent-ssh.pub' next to this script - see README for how to generate.
+    ## Path to an SSH public key (OpenSSH format) authorised for the admin user. (default 'agent-ssh.pub')
     [string]$SshPublicKeyPath = $ENV:DEPLOY_SSH_PUBLIC_KEY_PATH ?? (Join-Path $PSScriptRoot 'agent-ssh.pub'),
     ## Default (starting) number of instances in the scale set
     [ValidateRange(0, 1000)]
@@ -111,11 +112,11 @@ az deployment group create `
     --parameters `
         purpose=$Purpose `
         environment=$Environment `
-        region=$Region `
         orgId=$OrgId `
         instance=$Instance `
         ulaGlobalId=$UlaGlobalId `
         vnetId=$VnetId `
+        subnetId=$SubnetId `
         vmSku=$VmSku `
         adminUsername=$AdminUsername `
         sshPublicKey=$sshPublicKey `
