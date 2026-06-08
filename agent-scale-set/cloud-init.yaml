@@ -29,6 +29,12 @@ write_files:
       export DOTNET_NOLOGO=1
 
 runcmd:
+  # Firewall: only SSH and HTTP/S.
+  - ufw allow ssh
+  - ufw allow http
+  - ufw allow https
+  - ufw enable
+
   # Microsoft package repository (provides .NET SDK and PowerShell for Ubuntu 24.04)
   - curl -fsSL -o /tmp/packages-microsoft-prod.deb https://packages.microsoft.com/config/ubuntu/24.04/packages-microsoft-prod.deb
   - dpkg -i /tmp/packages-microsoft-prod.deb
