@@ -4,8 +4,9 @@
 
 - PowerShell 7+ and Azure CLI, run inside the devcontainer.
 - Azure CLI only for Azure operations — not the `Az` PowerShell module, and not Bicep/Terraform embedded in these scripts (migration-style, forward-only).
+- Bicep okay if explicitly asked for (in which case don't create PowerShell unless also asked for).
 
-## Script conventions
+## PowerShell script conventions
 
 - `#!/usr/bin/env pwsh`, `[CmdletBinding()]`, `$ErrorActionPreference = 'Stop'`.
 - Comment-based help: `.SYNOPSIS`, `.DESCRIPTION`, `.NOTES`, `.EXAMPLE`.
