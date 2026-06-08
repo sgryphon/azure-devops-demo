@@ -60,6 +60,7 @@
         orgId=$("0x$((az account show --query id --output tsv).Substring(0,4))") `
         ulaGlobalId=$((Get-FileHash -InputStream ([IO.MemoryStream]::new([Text.Encoding]::UTF8.GetBytes((az account show --query id --output tsv))))).Hash.Substring(0, 10)) `
         vnetId=0a `
+        sshPublicKey=$((Get-Content 'agent-ssh.pub' -Raw).Trim()) `
     --output table
 
 #>
@@ -83,6 +84,9 @@ param(
     [string]$VmSku = 'Standard_D4ds_v5',
     ## Scale set admin user name
     [string]$AdminUsername = 'azureuser',
+    ## Path to an SSH public key (OpenSSH format) authorised for the admin user.
+    ## Defaults to 'agent-ssh.pub' next to this script - see README for how to generate.
+    [string]$SshPublicKeyPath = $ENV:DEPLOY_SSH_PUBLIC_KEY_PATH ?? (Join-Path $PSScriptRoot 'agent-ssh.pub'),
     ## Default (starting) number of instances in the scale set
     [ValidateRange(0, 1000)]
     [int]$InstanceCount = 0
@@ -94,6 +98,7 @@ $ErrorActionPreference = "Stop"
 $SubscriptionId = $(az account show --query id --output tsv)
 Write-Verbose "Deploying $Purpose agent virtual machine scale set in subscription '$SubscriptionId'"
 
+$sshPublicKey = (Get-Content -LiteralPath $SshPublicKeyPath -Raw).Trim()
 $rgName = "rg-${Purpose}-agent-${Instance}".ToLower()
 $templateFile = Join-Path $PSScriptRoot 'agent-main.bicep'
 $deploymentName = "agent-vmss-$(Get-Date -Format 'yyyyMMddHHmmss')"
@@ -113,6 +118,7 @@ az deployment group create `
         vnetId=$VnetId `
         vmSku=$VmSku `
         adminUsername=$AdminUsername `
+        sshPublicKey=$sshPublicKey `
         instanceCount=$InstanceCount `
     --output table
 

@@ -23,8 +23,10 @@ param sshPublicKey string
 param subnetId string
 
 @description('Base64-encoded cloud-init payload passed as customData.')
-@secure()
 param cloudInitBase64 string
+
+@description('DNS label prefix for per-instance public IPv6 addresses. Must be unique within the region.')
+param ipv6DomainNameLabel string
 
 @description('Resource tags.')
 param tags object
@@ -103,6 +105,21 @@ resource vmss 'Microsoft.Compute/virtualMachineScaleSets@2024-07-01' = {
                     privateIPAddressVersion: 'IPv6'
                     subnet: {
                       id: subnetId
+                    }
+                    // NAT Gateway is IPv4-only; per-instance public IPv6 gives the VMs IPv6 egress.
+                    // Inbound is still blocked by the subnet NSG's implicit DenyAllInbound.
+                    publicIPAddressConfiguration: {
+                      name: 'pip-v6'
+                      sku: {
+                        name: 'Standard'
+                      }
+                      properties: {
+                        publicIPAddressVersion: 'IPv6'
+                        idleTimeoutInMinutes: 4
+                        dnsSettings: {
+                          domainNameLabel: ipv6DomainNameLabel
+                        }
+                      }
                     }
                   }
                 }

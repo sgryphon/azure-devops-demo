@@ -25,18 +25,19 @@ param vnetId string = '0a'
 @description('Two-hex-char subnet id (00-ff) inside the vnet. IPv4 only uses the last hex char.')
 param subnetId string = '01'
 
-@description('VM SKU. Reserved for the VMSS module added later.')
-#disable-next-line no-unused-params
+@description('VM SKU.')
 param vmSku string = 'Standard_D4ds_v5'
 
-@description('Local admin username. Reserved for the VMSS module added later.')
-#disable-next-line no-unused-params
+@description('Local admin username.')
 param adminUsername string = 'azureuser'
 
-@description('Initial VMSS instance count. Reserved for the VMSS module added later.')
+@description('SSH public key (OpenSSH format) authorised for the admin user.')
+@secure()
+param sshPublicKey string
+
+@description('Initial VMSS instance count. Azure DevOps scales this.')
 @minValue(0)
 @maxValue(1000)
-#disable-next-line no-unused-params
 param instanceCount int = 0
 
 // Parse a single lowercase hex character ('0'-'f') to its 0-15 integer value.
@@ -55,6 +56,8 @@ var subnetName = toLower('snet-${purpose}-agent-${instance}')
 var nsgName = toLower('nsg-${purpose}-agent-${instance}')
 var natGatewayName = toLower('ng-${purpose}-agent-${instance}')
 var natPipName = toLower('pip-ng-${purpose}-agent-${instance}')
+var vmssName = toLower('vmss-${purpose}-agent-${instance}')
+var ipv6DomainNameLabel = toLower('vmss-${orgId}-${purpose}-agent')
 
 var ulaGlobalLower = toLower(ulaGlobalId)
 var vnetLower = toLower(vnetId)
@@ -84,7 +87,24 @@ module subnet 'agent-subnet.bicep' = {
   }
 }
 
+module vmss 'agent-vmss.bicep' = {
+  params: {
+    location: region
+    vmssName: vmssName
+    vmSku: vmSku
+    instanceCount: instanceCount
+    adminUsername: adminUsername
+    sshPublicKey: sshPublicKey
+    subnetId: subnet.outputs.subnetId
+    cloudInitBase64: loadFileAsBase64('cloud-init.yaml')
+    ipv6DomainNameLabel: ipv6DomainNameLabel
+    tags: tags
+  }
+}
+
 output subnetId string = subnet.outputs.subnetId
 output subnetName string = subnetName
 output subnetPrefixV4 string = subnetPrefixV4
 output subnetPrefixV6 string = subnetPrefixV6
+output vmssId string = vmss.outputs.vmssId
+output vmssPrincipalId string = vmss.outputs.vmssPrincipalId

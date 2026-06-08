@@ -41,3 +41,8 @@ terraform.rc
 temp/
 **/temp/
 
+# SSH private keys generated alongside deployment scripts. The matching *.pub
+# file is safe to commit; the private key (no extension by ssh-keygen default,
+# we use *.key) must not be.
+*.key
+
