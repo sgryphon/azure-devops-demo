@@ -100,6 +100,15 @@ grep -nE "error|failed" /var/log/cloud-init-output.log
 tail -n 200 /var/log/cloud-init-output.log
 ```
 
+#### Connecting via Azure Portal
+
+You can also provision instances and connect in Azure Portal via a bastion server.
+
+- Open the scale set, then on the left hand menu select Instances, and click the instance.
+- Use Connect > Bastion from the top menu.,
+- Change Authentication Type to SSH Private Key from Local File, set Username to `azureuser`, and select the `agent-ssh.key` file.
+- Click Connect (you may need to allow pop-ups in your browser; sometimes it may take a while, i.e. try again)
+
 ### Configure Azure DevOps
 
 After deployment, register the scale set in Azure DevOps under
