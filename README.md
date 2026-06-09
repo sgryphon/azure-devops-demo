@@ -18,12 +18,17 @@ The VMSS deployment needs an SSH public key to install as the admin user's
 `authorized_keys`.
 
 If needed, generate one and place it inside the `agent-scale-set/` folder 
-(or reference the path) so the deployment script picks it up by default:
+(or reference the path) so the deployment script picks it up by default.
+Copy the private key and set permissions (SSH will refuse to use the key
+with open permissions).
 
 ```pwsh
 cd agent-scale-set
 ssh-keygen -t ed25519 -f ./agent-ssh.key -N '' -C 'ado-agent-vmss'
 Move-Item ./agent-ssh.key.pub ./agent-ssh.pub -Force
+mkdir -p ~/.ssh
+cp ./agent-ssh.key ~/.ssh/agent-ssh.key
+chmod 600 ~/.ssh/agent-ssh.key
 ```
 
 ### Initialise the resource group and network
@@ -84,8 +89,17 @@ You can then test the SSH connection (with verbose output)
 
 ```pwsh
 ping -c 1 $publicIps.dnsSettings.fqdn
-ssh -v -i agent-ssh.key -o IdentitiesOnly=yes "azureuser@$($publicIps.dnsSettings.fqdn)"
+ssh -v -i ~/.ssh/agent-ssh.key -o IdentitiesOnly=yes "azureuser@$($publicIps.dnsSettings.fqdn)"
 ```
+
+Check cloud init logs:
+
+```pwsh
+cloud-init status --long
+grep -nE "error|failed" /var/log/cloud-init-output.log
+tail -n 200 /var/log/cloud-init-output.log
+```
+
 
 ### Configure Azure DevOps
 

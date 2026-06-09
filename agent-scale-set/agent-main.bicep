@@ -60,7 +60,7 @@ var nsgName = toLower('nsg-${purpose}-agent-${instance}')
 var natGatewayName = toLower('ng-${purpose}-agent-${instance}')
 var natPipName = toLower('pip-ng-${purpose}-agent-${instance}')
 var vmssName = toLower('vmss-${purpose}-agent-${instance}')
-var ipv6DomainNameLabel = toLower('vmss-${orgId}-${purpose}-agent')
+var ipv6DomainNameLabel = toLower('${purpose}-agent-${orgId}')
 
 var ulaGlobalLower = toLower(ulaGlobalId)
 var vnetLower = toLower(vnetId)

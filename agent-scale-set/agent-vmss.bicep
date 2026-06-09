@@ -117,6 +117,7 @@ resource vmss 'Microsoft.Compute/virtualMachineScaleSets@2024-07-01' = {
                         idleTimeoutInMinutes: 4
                         dnsSettings: {
                           domainNameLabel: ipv6DomainNameLabel
+                          domainNameLabelScope: 'NoReuse'
                         }
                       }
                     }
