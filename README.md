@@ -92,13 +92,17 @@ ping -c 1 $publicIps.dnsSettings.fqdn
 ssh -v -i ~/.ssh/agent-ssh.key -o IdentitiesOnly=yes "azureuser@$($publicIps.dnsSettings.fqdn)"
 ```
 
-Check cloud init logs:
+On the machine you can check cloud init logs and other settings:
 
 ```pwsh
 cloud-init status --long
 grep -nE "error|failed" /var/log/cloud-init-output.log
 tail -n 200 /var/log/cloud-init-output.log
+ip addr
+ping -6 -c 1 google.com
 ```
+
+Note that from the machine you can ping IPv6, but IPv4 is more restricted through the network gateway:
 
 #### Connecting via Azure Portal
 

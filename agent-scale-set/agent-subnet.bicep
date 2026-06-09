@@ -30,7 +30,7 @@ param unsafe bool = true
 
 var unsafeInboundRules = [
   {
-    name: 'AllowICMPv4'
+    name: 'Allow-ICMPv4-In'
     properties: {
       description: 'Inbound ICMPv4 (ping, traceroute, PMTUD) from anywhere.'
       access: 'Allow'
@@ -44,7 +44,7 @@ var unsafeInboundRules = [
     }
   }
   {
-    name: 'AllowICMPv6'
+    name: 'Allow-ICMPv6-In'
     properties: {
       description: 'Inbound ICMPv6 (ping, neighbour discovery, PMTUD) from anywhere.'
       access: 'Allow'
@@ -58,7 +58,7 @@ var unsafeInboundRules = [
     }
   }
   {
-    name: 'AllowSSH'
+    name: 'Allow-SSH-In'
     properties: {
       description: 'Inbound SSH from anywhere.'
       access: 'Allow'
@@ -73,10 +73,10 @@ var unsafeInboundRules = [
   }
 ]
 
-var baseSecurityRules = [
+var outboundRules = [
   {
     // Agent control-plane traffic to Azure DevOps services (TFS, Pipelines, artefacts, etc.).
-    name: 'Allow-AzureDevOps-Out-443'
+    name: 'Allow-AzureDevOps-HTTPS-Out'
     properties: {
       description: 'Outbound HTTPS to Azure DevOps service tag (agent registration, job polling, log upload).'
       access: 'Allow'
@@ -91,7 +91,7 @@ var baseSecurityRules = [
   }
   {
     // General HTTPS to anywhere - package feeds, container registries, GitHub, etc.
-    name: 'Allow-Internet-Out-443'
+    name: 'Allow-Internet-HTTPS-Out'
     properties: {
       description: 'Outbound HTTPS for package downloads (apt, npm, NuGet, pip, container registries, GitHub).'
       access: 'Allow'
@@ -106,7 +106,7 @@ var baseSecurityRules = [
   }
   {
     // HTTP fallback - many Ubuntu/Debian mirrors and CRL/OCSP endpoints still use port 80.
-    name: 'Allow-Internet-Out-80'
+    name: 'Allow-Internet-HTTP-Out'
     properties: {
       description: 'Outbound HTTP for OS package mirrors, CRL/OCSP responders, and redirectors.'
       access: 'Allow'
@@ -117,6 +117,34 @@ var baseSecurityRules = [
       sourcePortRange: '*'
       destinationAddressPrefix: 'Internet'
       destinationPortRange: '80'
+    }
+  }
+  {
+    name: 'Allow-ICMPv4-Out'
+    properties: {
+      description: 'Outbound ICMPv4 (ping, traceroute, PMTUD) to anywhere.'
+      access: 'Allow'
+      direction: 'Outbound'
+      priority: 1000
+      protocol: 'Icmp'
+      sourceAddressPrefix: '*'
+      sourcePortRange: '*'
+      destinationAddressPrefix: '*'
+      destinationPortRange: '*'
+    }
+  }
+  {
+    name: 'Allow-ICMPv6-Out'
+    properties: {
+      description: 'Outbound ICMPv6 (ping, neighbour discovery, PMTUD) to anywhere.'
+      access: 'Allow'
+      direction: 'Outbound'
+      priority: 1010
+      protocol: 'Icmpv6'
+      sourceAddressPrefix: '*'
+      sourcePortRange: '*'
+      destinationAddressPrefix: '*'
+      destinationPortRange: '*'
     }
   }
   {
@@ -175,7 +203,7 @@ resource nsg 'Microsoft.Network/networkSecurityGroups@2024-05-01' = {
   location: location
   tags: tags
   properties: {
-    securityRules: concat(baseSecurityRules, unsafe ? unsafeInboundRules : [])
+    securityRules: concat(outboundRules, unsafe ? unsafeInboundRules : [])
   }
 }
 

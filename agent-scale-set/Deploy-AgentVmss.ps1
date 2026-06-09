@@ -60,7 +60,9 @@
         orgId=$("0x$((az account show --query id --output tsv).Substring(0,4))") `
         ulaGlobalId=$((Get-FileHash -InputStream ([IO.MemoryStream]::new([Text.Encoding]::UTF8.GetBytes((az account show --query id --output tsv))))).Hash.Substring(0, 10)) `
         vnetId=0a `
+        subnetId=01 `
         sshPublicKey=$((Get-Content 'agent-ssh.pub' -Raw).Trim()) `
+        unsafe=true `
     --output table
 
 #>
