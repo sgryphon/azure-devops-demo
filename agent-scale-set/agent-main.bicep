@@ -40,6 +40,9 @@ param sshPublicKey string
 @maxValue(1000)
 param instanceCount int = 0
 
+@description('Open inbound ICMPv4, ICMPv6, and SSH on the agent subnet NSG. Disable for production.')
+param unsafe bool = true
+
 // Parse a single lowercase hex character ('0'-'f') to its 0-15 integer value.
 func hexToInt(c string) int => indexOf('0123456789abcdef', c)
 
@@ -84,6 +87,7 @@ module subnet 'agent-subnet.bicep' = {
     subnetPrefixV4: subnetPrefixV4
     subnetPrefixV6: subnetPrefixV6
     tags: tags
+    unsafe: unsafe
   }
 }
 

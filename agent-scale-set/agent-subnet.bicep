@@ -25,6 +25,116 @@ param subnetPrefixV6 string
 @description('Resource tags.')
 param tags object
 
+@description('Open inbound ICMPv4, ICMPv6, and SSH from anywhere. Disable for production.')
+param unsafe bool = true
+
+var unsafeInboundRules = [
+  {
+    name: 'AllowICMPv4'
+    properties: {
+      description: 'Inbound ICMPv4 (ping, traceroute, PMTUD) from anywhere.'
+      access: 'Allow'
+      direction: 'Inbound'
+      priority: 1000
+      protocol: 'Icmp'
+      sourceAddressPrefix: '*'
+      sourcePortRange: '*'
+      destinationAddressPrefix: '*'
+      destinationPortRange: '*'
+    }
+  }
+  {
+    name: 'AllowICMPv6'
+    properties: {
+      description: 'Inbound ICMPv6 (ping, neighbour discovery, PMTUD) from anywhere.'
+      access: 'Allow'
+      direction: 'Inbound'
+      priority: 1010
+      protocol: 'Icmpv6'
+      sourceAddressPrefix: '*'
+      sourcePortRange: '*'
+      destinationAddressPrefix: '*'
+      destinationPortRange: '*'
+    }
+  }
+  {
+    name: 'AllowSSH'
+    properties: {
+      description: 'Inbound SSH from anywhere.'
+      access: 'Allow'
+      direction: 'Inbound'
+      priority: 1020
+      protocol: 'Tcp'
+      sourceAddressPrefix: '*'
+      sourcePortRange: '*'
+      destinationAddressPrefix: '*'
+      destinationPortRange: '22'
+    }
+  }
+]
+
+var baseSecurityRules = [
+  {
+    // Agent control-plane traffic to Azure DevOps services (TFS, Pipelines, artefacts, etc.).
+    name: 'Allow-AzureDevOps-Out-443'
+    properties: {
+      description: 'Outbound HTTPS to Azure DevOps service tag (agent registration, job polling, log upload).'
+      access: 'Allow'
+      direction: 'Outbound'
+      priority: 100
+      protocol: 'Tcp'
+      sourceAddressPrefix: '*'
+      sourcePortRange: '*'
+      destinationAddressPrefix: 'AzureDevOps'
+      destinationPortRange: '443'
+    }
+  }
+  {
+    // General HTTPS to anywhere - package feeds, container registries, GitHub, etc.
+    name: 'Allow-Internet-Out-443'
+    properties: {
+      description: 'Outbound HTTPS for package downloads (apt, npm, NuGet, pip, container registries, GitHub).'
+      access: 'Allow'
+      direction: 'Outbound'
+      priority: 110
+      protocol: 'Tcp'
+      sourceAddressPrefix: '*'
+      sourcePortRange: '*'
+      destinationAddressPrefix: 'Internet'
+      destinationPortRange: '443'
+    }
+  }
+  {
+    // HTTP fallback - many Ubuntu/Debian mirrors and CRL/OCSP endpoints still use port 80.
+    name: 'Allow-Internet-Out-80'
+    properties: {
+      description: 'Outbound HTTP for OS package mirrors, CRL/OCSP responders, and redirectors.'
+      access: 'Allow'
+      direction: 'Outbound'
+      priority: 120
+      protocol: 'Tcp'
+      sourceAddressPrefix: '*'
+      sourcePortRange: '*'
+      destinationAddressPrefix: 'Internet'
+      destinationPortRange: '80'
+    }
+  }
+  {
+    name: 'Deny-All-Out'
+    properties: {
+      description: 'Override the default AllowInternetOutbound; only the explicit allows above may egress.'
+      access: 'Deny'
+      direction: 'Outbound'
+      priority: 4000
+      protocol: '*'
+      sourceAddressPrefix: '*'
+      sourcePortRange: '*'
+      destinationAddressPrefix: '*'
+      destinationPortRange: '*'
+    }
+  }
+]
+
 resource vnet 'Microsoft.Network/virtualNetworks@2024-05-01' existing = {
   name: vnetName
 }
@@ -65,67 +175,7 @@ resource nsg 'Microsoft.Network/networkSecurityGroups@2024-05-01' = {
   location: location
   tags: tags
   properties: {
-    securityRules: [
-      {
-        // Agent control-plane traffic to Azure DevOps services (TFS, Pipelines, artefacts, etc.).
-        name: 'Allow-AzureDevOps-Out-443'
-        properties: {
-          description: 'Outbound HTTPS to Azure DevOps service tag (agent registration, job polling, log upload).'
-          access: 'Allow'
-          direction: 'Outbound'
-          priority: 100
-          protocol: 'Tcp'
-          sourceAddressPrefix: '*'
-          sourcePortRange: '*'
-          destinationAddressPrefix: 'AzureDevOps'
-          destinationPortRange: '443'
-        }
-      }
-      {
-        // General HTTPS to anywhere - package feeds, container registries, GitHub, etc.
-        name: 'Allow-Internet-Out-443'
-        properties: {
-          description: 'Outbound HTTPS for package downloads (apt, npm, NuGet, pip, container registries, GitHub).'
-          access: 'Allow'
-          direction: 'Outbound'
-          priority: 110
-          protocol: 'Tcp'
-          sourceAddressPrefix: '*'
-          sourcePortRange: '*'
-          destinationAddressPrefix: 'Internet'
-          destinationPortRange: '443'
-        }
-      }
-      {
-        // HTTP fallback - many Ubuntu/Debian mirrors and CRL/OCSP endpoints still use port 80.
-        name: 'Allow-Internet-Out-80'
-        properties: {
-          description: 'Outbound HTTP for OS package mirrors, CRL/OCSP responders, and redirectors.'
-          access: 'Allow'
-          direction: 'Outbound'
-          priority: 120
-          protocol: 'Tcp'
-          sourceAddressPrefix: '*'
-          sourcePortRange: '*'
-          destinationAddressPrefix: 'Internet'
-          destinationPortRange: '80'
-        }
-      }
-      {
-        name: 'Deny-All-Out'
-        properties: {
-          description: 'Override the default AllowInternetOutbound; only the explicit allows above may egress.'
-          access: 'Deny'
-          direction: 'Outbound'
-          priority: 4000
-          protocol: '*'
-          sourceAddressPrefix: '*'
-          sourcePortRange: '*'
-          destinationAddressPrefix: '*'
-          destinationPortRange: '*'
-        }
-      }
-    ]
+    securityRules: concat(baseSecurityRules, unsafe ? unsafeInboundRules : [])
   }
 }
 

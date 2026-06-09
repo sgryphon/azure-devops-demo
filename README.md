@@ -10,7 +10,9 @@ az login
 az account set --subscription <subscription id>
 ```
 
-## SSH key for the agent VMs
+## Agent scale set
+
+### SSH key for the agent VMs
 
 The VMSS deployment needs an SSH public key to install as the admin user's
 `authorized_keys`.
@@ -24,7 +26,7 @@ ssh-keygen -t ed25519 -f ./agent-ssh.key -N '' -C 'ado-agent-vmss'
 Move-Item ./agent-ssh.key.pub ./agent-ssh.pub -Force
 ```
 
-## Initialise the resource group and network
+### Initialise the resource group and network
 
 ```pwsh
 $VerbosePreference = 'Continue'
@@ -34,7 +36,7 @@ $VerbosePreference = 'Continue'
 This creates the resource group `rg-demo-agent-001` and a dual-stack vnet with
 addressing derived from the subscription id.
 
-## Deploy the agent scale set
+### Deploy the agent scale set
 
 - Azure Virtual Machine Scale Set agents: https://learn.microsoft.com/en-us/azure/devops/pipelines/agents/scale-set-agents
 - General information on scale sets: https://learn.microsoft.com/en-us/azure/virtual-machine-scale-sets/virtual-machine-scale-sets-deploy-app
@@ -48,7 +50,81 @@ Once the resource group exists and `agent-ssh.pub` is in place:
 Each VM gets a per-instance public IPv6 address for outbound traffic, with a NAT
 Gateway for IPv4 egress. Inbound is blocked by the subnet NSG.
 
+### Test the machines
+
+To test, start an instance by manually setting the scale capacity to 1.
+
+```pwsh
+az vmss scale `
+  --resource-group rg-demo-agent-001 `
+  --name vmss-demo-agent-001 `
+  --new-capacity 1
+```
+
+You can also check the state; note that `Succeeded` just creates the machine, you
+also need to wait for boot and cloud-init to finish.
+
+```pwsh
+$instances = az vmss list-instances `
+  --resource-group rg-demo-agent-001 `
+  --name vmss-demo-agent-001 | ConvertFrom-Json
+$instances.provisioningState
+```
+
+To see the domain name that has been assigned (for the IPv6 address):
+
+```pwsh
+$publicIps = az vmss list-instance-public-ips `
+  --resource-group rg-demo-agent-001 `
+  --name vmss-demo-agent-001 | ConvertFrom-Json
+$publicIps.dnsSettings.fqdn
+```
+
+You can then test the SSH connection (with verbose output)
+
+```pwsh
+ping -c 1 $publicIps.dnsSettings.fqdn
+ssh -v -i agent-ssh.key -o IdentitiesOnly=yes "azureuser@$($publicIps.dnsSettings.fqdn)"
+```
+
+### Configure Azure DevOps
+
 After deployment, register the scale set in Azure DevOps under
 _Project Settings → Agent pools → New → Azure virtual machine scale set_ and
 pick the VMSS named `vmss-demo-agent-001`. ADO installs and registers the agent
 on each instance — the cloud-init only provisions tooling.
+
+### Appendix: Configure podman for IPv6 (on Windows)
+
+If your dev container can't reach the IPv6 address, you may need to check it is enabled (assuming you have IPv6).
+
+To check, try a simple `ping6` from a `busybox` container:
+
+```pwsh
+podman run -it --rm --cap-add NET_RAW --name v6test docker.io/library/busybox sh -c "ping6 -c 4 google.com"
+```
+
+You can also check from the podman machine:
+
+```pwsh
+podman machine ssh -- "ping6 -c 1 google.com"
+```
+
+If your local Windows machine has IPv6, but podman running on WSL does not, then enabling mirrored networking may work.
+
+This can be configured by adding `networkingMode=mirrored` to `.wslconfig`, and then restarting WSL. You may need to restart your Windows host as well.
+
+```pwsh
+Get-Content "$env:UserProfile\.wslconfig"
+podman machine stop
+Set-Content -Path "$env:UserProfile\.wslconfig" -Value "[wsl2]`nnetworkingMode=mirrored`n" -Encoding ASCII
+wsl --shutdown
+podman machine start
+```
+
+Then test as above. Your dev container should also then have IPv6 enabled.
+
+```pwsh
+ip addr show
+ping6 -c 1 google.com
+```

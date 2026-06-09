@@ -90,7 +90,9 @@ param(
     [string]$SshPublicKeyPath = $ENV:DEPLOY_SSH_PUBLIC_KEY_PATH ?? (Join-Path $PSScriptRoot 'agent-ssh.pub'),
     ## Default (starting) number of instances in the scale set
     [ValidateRange(0, 1000)]
-    [int]$InstanceCount = 0
+    [int]$InstanceCount = 0,
+    ## Open inbound ICMPv4, ICMPv6, and SSH on the agent subnet NSG. Enabled for this demo; disable for real usage.
+    [bool]$Unsafe = $true
 )
 
 Set-StrictMode -Version Latest
@@ -121,6 +123,7 @@ az deployment group create `
         adminUsername=$AdminUsername `
         sshPublicKey=$sshPublicKey `
         instanceCount=$InstanceCount `
+        unsafe=$($Unsafe.ToString().ToLower()) `
     --output table
 
 if ($LASTEXITCODE -ne 0) {
