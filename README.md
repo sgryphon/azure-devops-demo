@@ -100,7 +100,6 @@ grep -nE "error|failed" /var/log/cloud-init-output.log
 tail -n 200 /var/log/cloud-init-output.log
 ```
 
-
 ### Configure Azure DevOps
 
 After deployment, register the scale set in Azure DevOps under

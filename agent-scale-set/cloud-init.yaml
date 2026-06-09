@@ -21,18 +21,9 @@ packages:
   - unzip
   - wget
 
-write_files:
-  - path: /etc/profile.d/dotnet.sh
-    permissions: '0644'
-    content: |
-      export DOTNET_CLI_TELEMETRY_OPTOUT=1
-      export DOTNET_NOLOGO=1
-
 runcmd:
-  # Firewall: only SSH and HTTP/S.
+  # Firewall: only SSH, e.g. Azure bastion (no need for other inbound).
   - ufw allow ssh
-  - ufw allow http
-  - ufw allow https
   - ufw enable
 
   # Microsoft package repository (provides .NET SDK and PowerShell for Ubuntu 24.04)
