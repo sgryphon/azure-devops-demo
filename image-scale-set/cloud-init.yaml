@@ -1,0 +1,56 @@
+#cloud-config
+# Provisions an Azure DevOps Scale Set Agent VM image with the common build
+# toolchain. The ADO agent itself is intentionally NOT installed here -
+# Azure DevOps installs and registers it on each instance after the scale
+# set is attached to an agent pool.
+
+package_update: true
+package_upgrade: false
+
+packages:
+  - apt-transport-https
+  - build-essential
+  - ca-certificates
+  - curl
+  - git
+  - gnupg
+  - jq
+  - lsb-release
+  - python3
+  - python3-pip
+  - unzip
+  - wget
+
+runcmd:
+  # Firewall: only SSH, e.g. Azure bastion (no need for other inbound).
+  - ufw allow ssh
+  - ufw enable
+
+  # Microsoft package repository (provides .NET SDK and PowerShell for Ubuntu 24.04)
+  - curl -fsSL -o /tmp/packages-microsoft-prod.deb https://packages.microsoft.com/config/ubuntu/24.04/packages-microsoft-prod.deb
+  - dpkg -i /tmp/packages-microsoft-prod.deb
+  - rm -f /tmp/packages-microsoft-prod.deb
+  - apt-get update
+
+  # .NET 10 SDK + PowerShell 7
+  - DEBIAN_FRONTEND=noninteractive apt-get install -y dotnet-sdk-10.0 powershell
+
+  # Azure CLI (official install script)
+  - curl -fsSL https://aka.ms/InstallAzureCLIDeb | bash
+
+  # Node.js 22 (NodeSource)
+  - curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
+  - DEBIAN_FRONTEND=noninteractive apt-get install -y nodejs
+
+  # Docker CE
+  - install -m 0755 -d /etc/apt/keyrings
+  - curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+  - chmod a+r /etc/apt/keyrings/docker.asc
+  - echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo $VERSION_CODENAME) stable" > /etc/apt/sources.list.d/docker.list
+  - apt-get update
+  - DEBIAN_FRONTEND=noninteractive apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+  - systemctl enable --now docker
+
+  # Tidy apt cache
+  - apt-get clean
+  - rm -rf /var/lib/apt/lists/*
