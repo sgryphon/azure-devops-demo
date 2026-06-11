@@ -1,6 +1,9 @@
 /*
 Creates, idempotently via Azure Resource Manager:
-  - Managed image `img-demo-agent-003-v1.0.0`
+  - Image Gallery `gal_demo_agent_003`
+  - Managed image `img-demo-agent-003`
+  - Image definition `imgdefn-demo-agent-003`
+  - Image version `1.0.0`
 
 Notes:
   The source VM must already be generalized before deployment:
@@ -51,9 +54,16 @@ var tags = {
 }
 
 var region = resourceGroup().location
+var targetName = toLower('${purpose}-agent-${instance}')
+
 var sourceVmName = toLower('vm-${purpose}-temp-${instance}')
-var targetVmName = toLower('vm-${purpose}-agent-${instance}')
-var managedImageName = toLower('img-${targetVmName}-v${imageVersion}')
+
+var galleryName = toLower('gal_${purpose}_agent_${instance}')
+var managedImageName = toLower('img-${targetName}')
+var galleryImageDefinitionName = toLower('imgdef-${targetName}')
+var galleryImagePublisher = toLower(replace(purpose, ' ', '-'))
+var galleryImageOffer = '${purpose}-agent'
+var galleryImageSku = 'linux'
 
 resource sourceVm 'Microsoft.Compute/virtualMachines@2024-07-01' existing = {
   name: sourceVmName
@@ -71,6 +81,65 @@ resource managedImage 'Microsoft.Compute/images@2024-07-01' = {
   }
 }
 
+resource sharedGallery 'Microsoft.Compute/galleries@2024-03-03' = {
+  name: galleryName
+  location: region
+  tags: tags
+}
+
+resource galleryImageDefinition 'Microsoft.Compute/galleries/images@2024-03-03' = {
+  parent: sharedGallery
+  name: galleryImageDefinitionName
+  location: region
+  tags: tags
+  properties: {
+    osType: 'Linux'
+    osState: 'Generalized'
+    hyperVGeneration: 'V2'
+    architecture: 'x64'
+    identifier: {
+      publisher: galleryImagePublisher
+      offer: galleryImageOffer
+      sku: galleryImageSku
+    }
+    features: [
+      {
+        name: 'DiskControllerTypes'
+        value: 'SCSI,NVMe'
+      }
+    ]
+  }
+}
+
+resource galleryImageVersionResource 'Microsoft.Compute/galleries/images/versions@2024-03-03' = {
+  parent: galleryImageDefinition
+  name: imageVersion
+  location: region
+  tags: tags
+  properties: {
+    storageProfile: {
+      source: {
+        id: managedImage.id
+      }
+    }
+    publishingProfile: {
+      targetRegions: [
+        {
+          name: region
+          regionalReplicaCount: 1
+          storageAccountType: 'Standard_LRS'
+        }
+      ]
+    }
+  }
+}
+
 output sourceVmName string = sourceVmName
 output managedImageName string = managedImage.name
 output managedImageId string = managedImage.id
+output galleryName string = sharedGallery.name
+output galleryId string = sharedGallery.id
+output galleryImageDefinitionName string = galleryImageDefinition.name
+output galleryImageDefinitionId string = galleryImageDefinition.id
+output galleryImageVersionName string = galleryImageVersionResource.name
+output galleryImageVersionId string = galleryImageVersionResource.id

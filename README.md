@@ -115,19 +115,22 @@ zip
 
 ### Publish the image
 
-First need to prepare (may take 5-10 mins to run), deallocate and generalise the VM:
+First need to prepare (may take 5-10 mins, or longer, to run), deallocate and generalise the VM:
 
 ```pwsh
 az vm run-command invoke -g rg-demo-agent-003 -n vm-demo-temp-003 --command-id RunShellScript `
   --scripts "cloud-init clean --logs --seed"
 az vm run-command invoke -g rg-demo-agent-003 -n vm-demo-temp-003 --command-id RunShellScript `
-  --scripts "waagent -force -deprovision+user"
+  --scripts "waagent -force -deprovision+user" "shutdown -h now"
 az vm deallocate --resource-group rg-demo-agent-003 --name vm-demo-temp-003
 az vm generalize --resource-group rg-demo-agent-003 --name vm-demo-temp-003
 ```
 
-Then publish to create the image:
-  - Managed image `img-demo-agent-003-v1.0.0`
+Then run `publish-image.bicep` to create the gallery, image, image definition, and image version (may take a long time):
+  - Image Gallery `gal_demo_agent_003`
+  - Managed image `img-demo-agent-003`
+  - Image definition `imgdefn-demo-agent-003`
+  - Image version `1.0.0`
 
 ```pwsh
 az deployment group create `
@@ -150,6 +153,7 @@ az vm create `
   --vnet-name 'vnet-demo-agent-australiaeast-003' `
   --subnet 'snet-demo-temp-003' `
   --size Standard_D4s_v6 `
+  --disk-controller-type NVMe `
   --public-ip-sku Standard
 ```
 
