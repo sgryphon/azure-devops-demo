@@ -104,7 +104,17 @@ ping -c 1 $pip.ipAddress
 ssh -v -i ~/.ssh/agent-ssh.key -o IdentitiesOnly=yes "azureuser@$($pip.ipAddress)"
 ```
 
-Check the installed versions:
+On the machine you can check cloud init logs and other settings:
+
+```sh
+cloud-init status --long
+grep -nE "error|failed" /var/log/cloud-init-output.log
+tail -n 200 /var/log/cloud-init-output.log
+ip addr
+ping -6 -c 1 google.com
+```
+
+You can also check the installed versions of:
 
 ```sh
 git --version
@@ -186,6 +196,8 @@ az deployment group create `
   --parameters sshPublicKey="$(cat ./agent-ssh.pub)" imageVersion=1.0.0
 ```
 
+See later for how to test the scale set machines, although the image has already been tested above.
+
 ### Clean up
 
 Run the following to clean up the test virtual machine, source image, and temporary source virtual machine.
@@ -238,27 +250,20 @@ To test, start an instance by manually setting the scale capacity to 1.
 
 ```pwsh
 az vmss scale `
-  --resource-group rg-demo-agent-001 `
-  --name vmss-demo-agent-001 `
+  --resource-group rg-demo-agent-003 `
+  --name vmss-demo-agent-003 `
   --new-capacity 1
 ```
 
 You can also check the state; note that `Succeeded` just creates the machine, you
-also need to wait for boot and cloud-init to finish.
-
-```pwsh
-$instances = az vmss list-instances `
-  --resource-group rg-demo-agent-001 `
-  --name vmss-demo-agent-001 | ConvertFrom-Json
-$instances.provisioningState
-```
+also need to wait for boot and initialisation.
 
 To see the domain name that has been assigned (for the IPv6 address):
 
 ```pwsh
 $publicIps = az vmss list-instance-public-ips `
-  --resource-group rg-demo-agent-001 `
-  --name vmss-demo-agent-001 | ConvertFrom-Json
+  --resource-group rg-demo-agent-003 `
+  --name vmss-demo-agent-003 | ConvertFrom-Json
 $publicIps.dnsSettings.fqdn
 ```
 
@@ -269,14 +274,14 @@ ping -c 1 $publicIps.dnsSettings.fqdn
 ssh -v -i ~/.ssh/agent-ssh.key -o IdentitiesOnly=yes "azureuser@$($publicIps.dnsSettings.fqdn)"
 ```
 
-On the machine you can check cloud init logs and other settings:
+On the machine you can check applications are working:
 
 ```pwsh
-cloud-init status --long
-grep -nE "error|failed" /var/log/cloud-init-output.log
-tail -n 200 /var/log/cloud-init-output.log
 ip addr
 ping -6 -c 1 google.com
+node --version
+dotnet --version
+docker --version
 ```
 
 Note that from the machine you can ping IPv6, but IPv4 is more restricted through the network gateway:
