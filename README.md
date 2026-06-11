@@ -115,6 +115,26 @@ zip
 
 ### Publish the image
 
+First need to prepare, deallocate and generalise the VM:
+
+```pwsh
+az vm run-command invoke -g rg-demo-agent-003 -n vm-demo-image-003 --command-id RunShellScript `
+  --scripts "sudo waagent -force -deprovision+user"
+az vm run-command invoke -g rg-demo-agent-003 -n vm-demo-image-003 --command-id RunShellScript `
+  --scripts "sudo cloud-init clean --logs --seed"
+az vm deallocate --resource-group rg-demo-agent-003 --name vm-demo-image-003
+az vm generalize --resource-group rg-demo-agent-003 --name vm-demo-image-003
+```
+
+Then publish the VM image:
+
+```pwsh
+az deployment group create `
+  --resource-group 'rg-demo-agent-003' `
+  --name "publish-image-$(Get-Date -Format 'yyyyMMddHHmmss')" `
+  --template-file 'publish-image.bicep'
+```
+
 ### Create a virtual machine scale set
 
 ### Clean up
