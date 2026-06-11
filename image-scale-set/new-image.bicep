@@ -1,8 +1,12 @@
 /*
 Creates, idempotently via Azure Resource Manager:
-
-  * Subnet `snet-demo-image-003`
-  * Linux VM `vm-demo-image-003` attached to that subnet
+  - Subnet `snet-demo-image-003`
+  - NAT gateway `ng-demo-image-003`, with
+  - Egress IP `pip-ng-demo-image-003`
+  - Virtual machine `vm-demo-image-003`, with
+  - Disk `vm-demo-image-003_OsDisk_1_...`
+  - Network interface `nic-vm-demo-image-003`
+  - Public IPv6 `pip-vm-demo-image-003-v6-01`
 
   Addressing is derived deterministically from ULA global id + vnet id, with subnet id fixed to `ff`.
 
@@ -17,11 +21,11 @@ Notes:
   https://docs.microsoft.com/en-us/azure/cloud-adoption-framework/ready/azure-best-practices/resource-tagging
 
 Example:
-  az deployment group create \
-    --resource-group 'rg-demo-agent-003' \
-    --name "new-image-$(Get-Date -Format 'yyyyMMddHHmmss')" \
-    --template-file 'new-image.bicep' \
-    --parameters sshPublicKey="$(cat ./agent-ssh.key)"
+  az deployment group create `
+    --resource-group 'rg-demo-agent-003' `
+    --name "new-image-$(Get-Date -Format 'yyyyMMddHHmmss')" `
+    --template-file 'new-image.bicep' `
+    --parameters sshPublicKey="$(cat ./agent-ssh.pub)"
 */
 
 @description('Workload / business-unit identifier.')

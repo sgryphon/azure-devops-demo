@@ -12,6 +12,9 @@ az account set --subscription <subscription id>
 
 ## Agent scale set
 
+- Azure Virtual Machine Scale Set agents: https://learn.microsoft.com/en-us/azure/devops/pipelines/agents/scale-set-agents
+- General information on scale sets: https://learn.microsoft.com/en-us/azure/virtual-machine-scale-sets/virtual-machine-scale-sets-deploy-app
+
 ### SSH key for the agent VMs
 
 The VMSS deployment needs an SSH public key to install as the admin user's
@@ -31,6 +34,90 @@ cp ./agent-ssh.key ~/.ssh/agent-ssh.key
 chmod 600 ~/.ssh/agent-ssh.key
 ```
 
+## Linux image scale set
+
+High level process:
+- Initialise the resource group and network (or have them provided to you)
+- Create a new temporary virtual machine to use as the image, and test it works
+- Publish the image
+- Create a virtual machine scale set using the image
+- Clean up and remove the temporary virtual machine
+
+### Initialise the resource group and network
+
+Deploy at the subscription level to create:
+- Resource group `rg-demo-agent-003`
+- Virtual network `vnet-demo-agent-australiaeast-003`, dual-stack (IPv6 ULA + IPv4)
+
+```pwsh
+az deployment sub create `
+  --name "init-agent-rg-$(Get-Date -Format 'yyyyMMddHHmmss')" `
+  --location 'australiaeast' `
+  --template-file 'init-agent-rg.bicep'
+```
+
+Addresses are derived deterministically with an IPv6 ULA Global ID 10-hex-character
+prefix based on the subscription ID, plus the `vnetId` for a `/56` range. IPv4 assigns a
+`10.vnetId.0.0/16` range.
+  
+This gives subscriptions unique but consistent ranges.
+
+### Create a new temporary virtual machine
+
+Deploy to the resource group to create:
+- Subnet `snet-demo-image-003`
+- NAT gateway `ng-demo-image-003`, with
+  - Egress IP `pip-ng-demo-image-003`
+- Virtual machine `vm-demo-image-003`, with
+  - Disk `vm-demo-image-003_OsDisk_1_...`
+  - Network interface `nic-vm-demo-image-003`
+  - Public IPv6 `pip-vm-demo-image-003-v6-01`
+
+```pwsh
+az deployment group create `
+  --resource-group 'rg-demo-agent-003' `
+  --name "new-image-$(Get-Date -Format 'yyyyMMddHHmmss')" `
+  --template-file 'new-image.bicep' `
+  --parameters sshPublicKey="$(cat ./agent-ssh.pub)"
+```
+
+### Test the machine works
+
+Use Azure Portal Bastion to connect to the virtual machine, and check the installed versions:
+
+```sh
+git --version
+node --version
+npm --version
+pwsh --version
+dotnet --version
+docker --version
+zip --version
+```
+
+#### Connecting via console
+
+You can also create a network security group to allow inbound SSH (and ICMPv6 if you want), and then connect via the console:
+
+```pwsh
+$pip = az network public-ip show --resource-group 'rg-demo-agent-003' `
+  --name 'pip-vm-demo-image-003-v6-01' | ConvertFrom-Json
+$pip.ipAddress
+ping -c 1 $pip.ipAddress
+ssh -v -i ~/.ssh/agent-ssh.key -o IdentitiesOnly=yes "azureuser@$($pip.ipAddress)"
+```
+
+### Publish the image
+
+### Create a virtual machine scale set
+
+### Clean up
+
+
+## Linux cloud-init scale set
+
+Can use `cloud-init.yaml` for the full setup, but can be unreliable if the init fails or takes too long.
+
 ### Initialise the resource group and network
 
 ```pwsh
@@ -43,11 +130,6 @@ addressing derived from the subscription id.
 
 ### Deploy the agent scale set
 
-- Azure Virtual Machine Scale Set agents: https://learn.microsoft.com/en-us/azure/devops/pipelines/agents/scale-set-agents
-- General information on scale sets: https://learn.microsoft.com/en-us/azure/virtual-machine-scale-sets/virtual-machine-scale-sets-deploy-app
-
-Once the resource group exists and `agent-ssh.pub` is in place:
-
 ```pwsh
 ./agent-scale-set/Deploy-AgentVmss.ps1
 ```
@@ -55,7 +137,7 @@ Once the resource group exists and `agent-ssh.pub` is in place:
 Each VM gets a per-instance public IPv6 address for outbound traffic, with a NAT
 Gateway for IPv4 egress. Inbound is blocked by the subnet NSG.
 
-### Test the machines
+## Test the machines
 
 To test, start an instance by manually setting the scale capacity to 1.
 
@@ -104,7 +186,7 @@ ping -6 -c 1 google.com
 
 Note that from the machine you can ping IPv6, but IPv4 is more restricted through the network gateway:
 
-#### Connecting via Azure Portal
+### Connecting via Azure Portal
 
 You can also provision instances and connect in Azure Portal via a bastion server.
 
@@ -113,14 +195,14 @@ You can also provision instances and connect in Azure Portal via a bastion serve
 - Change Authentication Type to SSH Private Key from Local File, set Username to `azureuser`, and select the `agent-ssh.key` file.
 - Click Connect (you may need to allow pop-ups in your browser; sometimes it may take a while, i.e. try again)
 
-### Configure Azure DevOps
+## Configure Azure DevOps
 
 After deployment, register the scale set in Azure DevOps under
 _Project Settings → Agent pools → New → Azure virtual machine scale set_ and
 pick the VMSS named `vmss-demo-agent-001`. ADO installs and registers the agent
 on each instance — the cloud-init only provisions tooling.
 
-### Appendix: Configure podman for IPv6 (on Windows)
+## Appendix: Configure podman for IPv6 (on Windows)
 
 If your dev container can't reach the IPv6 address, you may need to check it is enabled (assuming you have IPv6).
 

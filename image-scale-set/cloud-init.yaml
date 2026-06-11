@@ -20,11 +20,15 @@ packages:
   - python3-pip
   - unzip
   - wget
+  - zip
 
 runcmd:
   # Firewall: only SSH, e.g. Azure bastion (no need for other inbound).
   - ufw allow ssh
   - ufw enable
+
+  # Update packages
+  - apt-get upgrade
 
   # Microsoft package repository (provides .NET SDK and PowerShell for Ubuntu 24.04)
   - curl -fsSL -o /tmp/packages-microsoft-prod.deb https://packages.microsoft.com/config/ubuntu/24.04/packages-microsoft-prod.deb

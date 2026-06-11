@@ -1,8 +1,7 @@
 /*
 Creates, idempotently via Azure Resource Manager:
-
-  * Resource group `rg-demo-agent-003`
-  * Virtual network `vnet-demo-agent-australiaeast-003`, dual-stack (IPv6 ULA + IPv4)
+  - Resource group `rg-demo-agent-003`
+  - Virtual network `vnet-demo-agent-australiaeast-003`, dual-stack (IPv6 ULA + IPv4)
 
   Addresses are derived deterministically with an IPv6 ULA Global ID 10-hex-character
   prefix based on the subscription ID, plus the vnetId for a /56 range. IPv4 assigns a
@@ -12,8 +11,8 @@ Creates, idempotently via Azure Resource Manager:
 
 Notes:
   Running these scripts requires the following to be installed:
-  * PowerShell, https://github.com/PowerShell/PowerShell
-  * Azure CLI, https://docs.microsoft.com/en-us/cli/azure/
+  - PowerShell, https://github.com/PowerShell/PowerShell
+  - Azure CLI, https://docs.microsoft.com/en-us/cli/azure/
 
   You also need to connect to Azure (log in), and set the desired subscription context.
 
