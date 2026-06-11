@@ -86,7 +86,10 @@ var tags = {
 var region = resourceGroup().location
 var vnetName = toLower('vnet-${purpose}-agent-${region}-${instance}')
 var subnetName = toLower('snet-${purpose}-image-${instance}')
+var natGatewayName = toLower('ng-${purpose}-image-${instance}')
+var natPipName = toLower('pip-ng-${purpose}-image-${instance}')
 var vmName = toLower('vm-${purpose}-image-${instance}')
+var vmPipV6Name = toLower('pip-${vmName}-v6-01')
 
 // Generate ULA Global ID based off the subscription unique string
 var uniqueSubscription = uniqueString(subscription().subscriptionId)
@@ -109,10 +112,14 @@ var subnetPrefixV4 = '10.${decVnet}.${decSubnet}.0/24'
 
 module subnet 'new-image.subnet.bicep' = {
   params: {
+    location: region
     vnetName: vnetName
     subnetName: subnetName
+    natGatewayName: natGatewayName
+    natPipName: natPipName
     subnetPrefixV4: subnetPrefixV4
     subnetPrefixV6: subnetPrefixV6
+    tags: tags
   }
 }
 
@@ -120,6 +127,7 @@ module vm 'new-image.vm.bicep' = {
   params: {
     location: region
     vmName: vmName
+    publicIpv6Name: vmPipV6Name
     vmSize: vmSize
     adminUsername: adminUsername
     sshPublicKey: sshPublicKey
@@ -134,5 +142,8 @@ output subnetName string = subnetName
 output subnetId string = subnet.outputs.subnetId
 output subnetPrefixV4 string = subnetPrefixV4
 output subnetPrefixV6 string = subnetPrefixV6
+output natGatewayName string = natGatewayName
+output natPublicIpName string = natPipName
+output vmPublicIpv6Name string = vmPipV6Name
 output vmName string = vmName
 output vmId string = vm.outputs.vmId

@@ -4,6 +4,9 @@ param location string
 @description('Virtual machine name.')
 param vmName string
 
+@description('Public IPv6 address resource name for the VM.')
+param publicIpv6Name string
+
 @description('VM size.')
 param vmSize string = 'Standard_D4s_v6'
 
@@ -22,6 +25,20 @@ param cloudInitBase64 string
 
 @description('Resource tags.')
 param tags object
+
+resource publicIpv6 'Microsoft.Network/publicIPAddresses@2024-05-01' = {
+  name: publicIpv6Name
+  location: location
+  tags: tags
+  sku: {
+    name: 'Standard'
+  }
+  properties: {
+    publicIPAddressVersion: 'IPv6'
+    publicIPAllocationMethod: 'Static'
+    idleTimeoutInMinutes: 4
+  }
+}
 
 resource nic 'Microsoft.Network/networkInterfaces@2024-05-01' = {
   name: 'nic-${vmName}'
@@ -47,6 +64,9 @@ resource nic 'Microsoft.Network/networkInterfaces@2024-05-01' = {
           privateIPAllocationMethod: 'Dynamic'
           subnet: {
             id: subnetId
+          }
+          publicIPAddress: {
+            id: publicIpv6.id
           }
         }
       }
@@ -109,3 +129,4 @@ resource vm 'Microsoft.Compute/virtualMachines@2024-07-01' = {
 
 output vmId string = vm.id
 output nicId string = nic.id
+output publicIpv6Id string = publicIpv6.id
