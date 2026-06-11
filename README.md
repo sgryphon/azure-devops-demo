@@ -144,26 +144,26 @@ az deployment group create `
 Create a test VM using the image:
 
 ```pwsh
+$imageList = az sig image-definition list --resource-group 'rg-demo-agent-003' `
+  --gallery-name 'gal_demo_agent_003' | ConvertFrom-Json
 az vm create `
   --resource-group 'rg-demo-agent-003' `
   --name 'vm-test-agent-003' `
-  --image 'img-vm-demo-agent-003-v1.0.0' `
+  --image "$($imageList[0].id)/versions/1.0.0" `
   --admin-username 'azureuser' `
   --ssh-key-values agent-ssh.pub `
   --vnet-name 'vnet-demo-agent-australiaeast-003' `
   --subnet 'snet-demo-temp-003' `
   --size Standard_D4s_v6 `
-  --disk-controller-type NVMe `
   --public-ip-sku Standard
 ```
 
 Then SSH and check it works:
 
 ```pwsh
-$pip = az network public-ip show --resource-group 'rg-demo-agent-003' `
-  --name 'pip-vm-demo-image-003-v6-01' | ConvertFrom-Json
-ping -c 1 $pip.ipAddress
-ssh -v -i ~/.ssh/agent-ssh.key -o IdentitiesOnly=yes "azureuser@$($pip.ipAddress)"
+$testIp = az network public-ip list --resource-group rg-demo-agent-003 `
+  | ConvertFrom-Json | Where-Object { $_.name -match 'test' } | Select -First 1
+ssh -v -i ~/.ssh/agent-ssh.key -o IdentitiesOnly=yes "azureuser@$($testIp.ipAddress)"
 ```
 
 ### Create a virtual machine scale set
