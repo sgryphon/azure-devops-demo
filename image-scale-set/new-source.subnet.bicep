@@ -16,11 +16,11 @@ param natGatewayName string
 @description('Public IP name used by the NAT gateway.')
 param natPipName string
 
-@description('IPv4 subnet prefix.')
-param subnetPrefixV4 string
-
 @description('IPv6 subnet prefix (always /64).')
 param subnetPrefixV6 string
+
+@description('IPv4 subnet prefix.')
+param subnetPrefixV4 string
 
 @description('Resource tags.')
 param tags object
@@ -119,8 +119,8 @@ resource subnet 'Microsoft.Network/virtualNetworks/subnets@2024-05-01' = {
   name: subnetName
   properties: {
     addressPrefixes: [
-      subnetPrefixV4
       subnetPrefixV6
+      subnetPrefixV4
     ]
     networkSecurityGroup: {
       id: nsg.id

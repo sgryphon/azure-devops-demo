@@ -47,13 +47,17 @@ param instance string = '003'
 
 @minLength(10)
 @maxLength(10)
-@description('10 hex chars ULA Global ID, or defaults to derive from the subscription ID.')
+@description('40-bit (10 hex) ULA Global ID, e.g. 123456789a. Defaults to derive from the subscription ID.')
 param ulaGlobalId string?
 
-@minLength(2)
-@maxLength(2)
-@description('Two-hex-char vnet id (00-ff).')
-param vnetId string = '0c'
+@description('Address range to use for IPv4. Default to 10.0.0.0/8')
+param addressRangeV4 string = '10.0.0.0/8'
+
+@description('Vnet length (bits). Default 8, which gives IPv6 a /56 and IPv4 a /16.')
+param vnetLengthBits int = 8
+
+@description('Vnet index.')
+param vnetIndex int = 13
 
 @description('Data classification, for tagging')
 param dataClassification string = 'Non-business'
@@ -68,9 +72,6 @@ func base32CharToHex(c string) string =>
     max(indexOf('0123456789abcdefghijklmnopqrstuv', toLower(c)), 0) % 16,
     1
   )
-
-// Parse a single lowercase hex character ('0'-'f') to its 0-15 integer value.
-func hexToInt(c string) int => indexOf('0123456789abcdef', c)
 
 var tags = {
   DataClassification: dataClassification
@@ -90,14 +91,15 @@ var subscriptionGlobalIdChars = [
 var subscriptionGlobalId = join(subscriptionGlobalIdChars, '')
 var ulaGlobal = toLower(ulaGlobalId ?? subscriptionGlobalId)
 
-var vnetLower = toLower(vnetId)
+// IPv6 vnet: e.g. fd<gg>:<gggg>:<gggg>:<vv>00::/56
+// (Global is fd<gg>:<gggg>:<gggg>::/48)
+var globalPrefixV6 = 'fd${substring(ulaGlobal, 0, 2)}:${substring(ulaGlobal, 2, 4)}:${substring(ulaGlobal, 6, 4)}::/48'
+var globalAddressV6 = parseCidr(globalPrefixV6)
+var vnetPrefixV6 = cidrSubnet(globalPrefixV6, globalAddressV6.cidr + vnetLengthBits, vnetIndex)
 
-// IPv6: fd<gg>:<gggg>:<gggg>:<vv>00::/56
-var addressPrefixV6 = 'fd${substring(ulaGlobal, 0, 2)}:${substring(ulaGlobal, 2, 4)}:${substring(ulaGlobal, 6, 4)}:${vnetLower}00::/56'
-
-// IPv4: 10.<decVnet>.0.0/16
-var decVnet = hexToInt(substring(vnetLower, 0, 1)) * 16 + hexToInt(substring(vnetLower, 1, 1))
-var addressPrefixV4 = '10.${decVnet}.0.0/16'
+// IPv4 vnet: e.g. 10.<vv>.0.0/16
+var globalAddressV4 = parseCidr(addressRangeV4)
+var vnetPrefixV4 = cidrSubnet(addressRangeV4, globalAddressV4.cidr + vnetLengthBits, vnetIndex)
 
 resource rg 'Microsoft.Resources/resourceGroups@2024-03-01' = {
   name: rgName
@@ -110,13 +112,13 @@ module vnet 'init-agent-rg.vnet.bicep' = {
   params: {
     location: region
     vnetName: vnetName
-    addressPrefixV4: addressPrefixV4
-    addressPrefixV6: addressPrefixV6
+    addressPrefixV6: vnetPrefixV6
+    addressPrefixV4: vnetPrefixV4
     tags: tags
   }
 }
 
 output resourceGroupName string = rg.name
 output vnetName string = vnetName
-output addressPrefixV4 string = addressPrefixV4
-output addressPrefixV6 string = addressPrefixV6
+output addressPrefixV6 string = vnetPrefixV6
+output addressPrefixV4 string = vnetPrefixV4
