@@ -1,9 +1,10 @@
 /*
 Creates, idempotently via Azure Resource Manager:
   - Subnet `snet-demo-image-003`
-  - NAT gateway `ng-demo-image-003`, with
+  - Network security group `nsg-demo-image-003`, allowing inbound ICMP and SSH
+  - NAT gateway `ng-demo-image-003`
   - Egress IP `pip-ng-demo-image-003`
-  - Virtual machine `vm-demo-image-003`, with
+  - Virtual machine `vm-demo-image-003`
   - Disk `vm-demo-image-003_OsDisk_1_...`
   - Network interface `nic-vm-demo-image-003`
   - Public IPv6 `pip-vm-demo-image-003-v6-01`
@@ -92,6 +93,7 @@ var vnetName = toLower('vnet-${purpose}-agent-${region}-${instance}')
 var subnetName = toLower('snet-${purpose}-image-${instance}')
 var natGatewayName = toLower('ng-${purpose}-image-${instance}')
 var natPipName = toLower('pip-ng-${purpose}-image-${instance}')
+var nsgName = toLower('nsg-${purpose}-image-${instance}')
 var vmName = toLower('vm-${purpose}-image-${instance}')
 var vmPipV6Name = toLower('pip-${vmName}-v6-01')
 
@@ -119,6 +121,7 @@ module subnet 'new-image.subnet.bicep' = {
     location: region
     vnetName: vnetName
     subnetName: subnetName
+    nsgName: nsgName
     natGatewayName: natGatewayName
     natPipName: natPipName
     subnetPrefixV4: subnetPrefixV4

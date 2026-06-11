@@ -65,7 +65,8 @@ This gives subscriptions unique but consistent ranges.
 ### Create a new temporary virtual machine
 
 Deploy to the resource group to create:
-- Subnet `snet-demo-image-003`
+- Subnet `snet-demo-image-003`, with
+  - Network security group `nsg-demo-image-003`, allowing inbound ICMP and SSH
 - NAT gateway `ng-demo-image-003`, with
   - Egress IP `pip-ng-demo-image-003`
 - Virtual machine `vm-demo-image-003`, with
@@ -81,9 +82,26 @@ az deployment group create `
   --parameters sshPublicKey="$(cat ./agent-ssh.pub)"
 ```
 
+#### Redeploy
+
+To redeploy, you need to remove the VM instance (but can keep the network interface and IP address).
+
+```pwsh
+az vm delete --resource-group 'rg-demo-agent-003' --name 'vm-demo-image-003' --yes
+```
+
 ### Test the machine works
 
-Use Azure Portal Bastion to connect to the virtual machine, and check the installed versions:
+Use Azure Portal Bastion to connect to the virtual machine (using `agent-ssh.key`), or connect via SSH:
+
+```pwsh
+$pip = az network public-ip show --resource-group 'rg-demo-agent-003' `
+  --name 'pip-vm-demo-image-003-v6-01' | ConvertFrom-Json
+ping -c 1 $pip.ipAddress
+ssh -v -i ~/.ssh/agent-ssh.key -o IdentitiesOnly=yes "azureuser@$($pip.ipAddress)"
+```
+
+Check the installed versions:
 
 ```sh
 git --version
@@ -92,19 +110,7 @@ npm --version
 pwsh --version
 dotnet --version
 docker --version
-zip --version
-```
-
-#### Connecting via console
-
-You can also create a network security group to allow inbound SSH (and ICMPv6 if you want), and then connect via the console:
-
-```pwsh
-$pip = az network public-ip show --resource-group 'rg-demo-agent-003' `
-  --name 'pip-vm-demo-image-003-v6-01' | ConvertFrom-Json
-$pip.ipAddress
-ping -c 1 $pip.ipAddress
-ssh -v -i ~/.ssh/agent-ssh.key -o IdentitiesOnly=yes "azureuser@$($pip.ipAddress)"
+zip
 ```
 
 ### Publish the image

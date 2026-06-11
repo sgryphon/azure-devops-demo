@@ -7,6 +7,9 @@ param vnetName string
 @description('Subnet name for the image VM.')
 param subnetName string
 
+@description('Network security group name.')
+param nsgName string
+
 @description('NAT gateway name for outbound IPv4 egress.')
 param natGatewayName string
 
@@ -21,6 +24,51 @@ param subnetPrefixV6 string
 
 @description('Resource tags.')
 param tags object
+
+var unsafeInboundRules = [
+  {
+    name: 'Allow-ICMPv4-In'
+    properties: {
+      description: 'Inbound ICMPv4 (ping, traceroute, PMTUD) from anywhere.'
+      access: 'Allow'
+      direction: 'Inbound'
+      priority: 1000
+      protocol: 'Icmp'
+      sourceAddressPrefix: '*'
+      sourcePortRange: '*'
+      destinationAddressPrefix: '*'
+      destinationPortRange: '*'
+    }
+  }
+  {
+    name: 'Allow-ICMPv6-In'
+    properties: {
+      description: 'Inbound ICMPv6 (ping, neighbour discovery, PMTUD) from anywhere.'
+      access: 'Allow'
+      direction: 'Inbound'
+      priority: 1010
+      protocol: 'Icmpv6'
+      sourceAddressPrefix: '*'
+      sourcePortRange: '*'
+      destinationAddressPrefix: '*'
+      destinationPortRange: '*'
+    }
+  }
+  {
+    name: 'Allow-SSH-In'
+    properties: {
+      description: 'Inbound SSH from anywhere.'
+      access: 'Allow'
+      direction: 'Inbound'
+      priority: 1020
+      protocol: 'Tcp'
+      sourceAddressPrefix: '*'
+      sourcePortRange: '*'
+      destinationAddressPrefix: '*'
+      destinationPortRange: '22'
+    }
+  }
+]
 
 resource vnet 'Microsoft.Network/virtualNetworks@2024-05-01' existing = {
   name: vnetName
@@ -57,6 +105,15 @@ resource natGateway 'Microsoft.Network/natGateways@2024-05-01' = {
   }
 }
 
+resource nsg 'Microsoft.Network/networkSecurityGroups@2024-05-01' = {
+  name: nsgName
+  location: location
+  tags: tags
+  properties: {
+    securityRules: unsafeInboundRules
+  }
+}
+
 resource subnet 'Microsoft.Network/virtualNetworks/subnets@2024-05-01' = {
   parent: vnet
   name: subnetName
@@ -65,6 +122,9 @@ resource subnet 'Microsoft.Network/virtualNetworks/subnets@2024-05-01' = {
       subnetPrefixV4
       subnetPrefixV6
     ]
+    networkSecurityGroup: {
+      id: nsg.id
+    }
     natGateway: {
       id: natGateway.id
     }
@@ -73,4 +133,5 @@ resource subnet 'Microsoft.Network/virtualNetworks/subnets@2024-05-01' = {
 }
 
 output subnetId string = subnet.id
+output nsgId string = nsg.id
 output natGatewayId string = natGateway.id
