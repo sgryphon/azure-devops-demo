@@ -1,13 +1,13 @@
 /*
 Creates, idempotently via Azure Resource Manager:
-  - Subnet `snet-demo-image-003`
-  - Network security group `nsg-demo-image-003`, allowing inbound ICMP and SSH
-  - NAT gateway `ng-demo-image-003`
-  - Egress IP `pip-ng-demo-image-003`
-  - Virtual machine `vm-demo-image-003`
-  - Disk `vm-demo-image-003_OsDisk_1_...`
-  - Network interface `nic-vm-demo-image-003`
-  - Public IPv6 `pip-vm-demo-image-003-v6-01`
+  - Subnet `snet-demo-temp-003`
+  - Network security group `nsg-demo-temp-003`, allowing inbound ICMP and SSH
+  - NAT gateway `ng-demo-temp-003`
+  - Egress IP `pip-ng-demo-temp-003`
+  - Virtual machine `vm-demo-temp-003`
+  - Disk `vm-demo-temp-003_OsDisk_1_...`
+  - Network interface `nic-vm-demo-temp-003`
+  - Public IPv6 `pip-vm-demo-temp-003-v6-01`
 
   Addressing is derived deterministically from ULA global id + vnet id, with subnet id fixed to `ff`.
 
@@ -90,11 +90,11 @@ var tags = {
 
 var region = resourceGroup().location
 var vnetName = toLower('vnet-${purpose}-agent-${region}-${instance}')
-var subnetName = toLower('snet-${purpose}-image-${instance}')
-var natGatewayName = toLower('ng-${purpose}-image-${instance}')
-var natPipName = toLower('pip-ng-${purpose}-image-${instance}')
-var nsgName = toLower('nsg-${purpose}-image-${instance}')
-var vmName = toLower('vm-${purpose}-image-${instance}')
+var subnetName = toLower('snet-${purpose}-temp-${instance}')
+var natGatewayName = toLower('ng-${purpose}-temp-${instance}')
+var natPipName = toLower('pip-ng-${purpose}-temp-${instance}')
+var nsgName = toLower('nsg-${purpose}-temp-${instance}')
+var vmName = toLower('vm-${purpose}-temp-${instance}')
 var vmPipV6Name = toLower('pip-${vmName}-v6-01')
 
 // Generate ULA Global ID based off the subscription unique string
@@ -116,7 +116,7 @@ var decVnet = hexToInt(substring(vnetLower, 0, 1)) * 16 + hexToInt(substring(vne
 var decSubnet = hexToInt(substring(subnetLower, 0, 1)) * 16 + hexToInt(substring(subnetLower, 1, 1))
 var subnetPrefixV4 = '10.${decVnet}.${decSubnet}.0/24'
 
-module subnet 'new-image.subnet.bicep' = {
+module subnet 'new-source.subnet.bicep' = {
   params: {
     location: region
     vnetName: vnetName
@@ -130,7 +130,7 @@ module subnet 'new-image.subnet.bicep' = {
   }
 }
 
-module vm 'new-image.vm.bicep' = {
+module vm 'new-source.vm.bicep' = {
   params: {
     location: region
     vmName: vmName

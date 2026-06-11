@@ -109,7 +109,7 @@ resource vm 'Microsoft.Compute/virtualMachines@2024-07-01' = {
         createOption: 'FromImage'
         caching: 'ReadWrite'
         managedDisk: {
-          storageAccountType: 'StandardSSD_LRS'
+          storageAccountType: 'Premium_LRS'
         }
         deleteOption: 'Delete'
       }

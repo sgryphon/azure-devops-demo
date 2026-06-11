@@ -65,20 +65,20 @@ This gives subscriptions unique but consistent ranges.
 ### Create a new temporary virtual machine
 
 Deploy to the resource group to create:
-- Subnet `snet-demo-image-003`, with
-  - Network security group `nsg-demo-image-003`, allowing inbound ICMP and SSH
-- NAT gateway `ng-demo-image-003`, with
-  - Egress IP `pip-ng-demo-image-003`
-- Virtual machine `vm-demo-image-003`, with
-  - Disk `vm-demo-image-003_OsDisk_1_...`
-  - Network interface `nic-vm-demo-image-003`
-  - Public IPv6 `pip-vm-demo-image-003-v6-01`
+- Subnet `snet-demo-temp-003`, with
+  - Network security group `nsg-demo-temp-003`, allowing inbound ICMP and SSH
+- NAT gateway `ng-demo-temp-003`, with
+  - Egress IP `pip-ng-demo-temp-003`
+- Virtual machine `vm-demo-temp-003`, with
+  - Disk `vm-demo-temp-003_OsDisk_1_...`
+  - Network interface `nic-vm-demo-temp-003`
+  - Public IPv6 `pip-vm-demo-temp-003-v6-01`
 
 ```pwsh
 az deployment group create `
   --resource-group 'rg-demo-agent-003' `
-  --name "new-image-$(Get-Date -Format 'yyyyMMddHHmmss')" `
-  --template-file 'new-image.bicep' `
+  --name "new-source-$(Get-Date -Format 'yyyyMMddHHmmss')" `
+  --template-file 'new-source.bicep' `
   --parameters sshPublicKey="$(cat ./agent-ssh.pub)"
 ```
 
@@ -87,7 +87,7 @@ az deployment group create `
 To redeploy, you need to remove the VM instance (but can keep the network interface and IP address).
 
 ```pwsh
-az vm delete --resource-group 'rg-demo-agent-003' --name 'vm-demo-image-003' --yes
+az vm delete --resource-group 'rg-demo-agent-003' --name 'vm-demo-temp-003' --yes
 ```
 
 ### Test the machine works
@@ -96,7 +96,7 @@ Use Azure Portal Bastion to connect to the virtual machine (using `agent-ssh.key
 
 ```pwsh
 $pip = az network public-ip show --resource-group 'rg-demo-agent-003' `
-  --name 'pip-vm-demo-image-003-v6-01' | ConvertFrom-Json
+  --name 'pip-vm-demo-temp-003-v6-01' | ConvertFrom-Json
 ping -c 1 $pip.ipAddress
 ssh -v -i ~/.ssh/agent-ssh.key -o IdentitiesOnly=yes "azureuser@$($pip.ipAddress)"
 ```
@@ -115,24 +115,51 @@ zip
 
 ### Publish the image
 
-First need to prepare, deallocate and generalise the VM:
+First need to prepare (may take 5-10 mins to run), deallocate and generalise the VM:
 
 ```pwsh
-az vm run-command invoke -g rg-demo-agent-003 -n vm-demo-image-003 --command-id RunShellScript `
-  --scripts "sudo waagent -force -deprovision+user"
-az vm run-command invoke -g rg-demo-agent-003 -n vm-demo-image-003 --command-id RunShellScript `
-  --scripts "sudo cloud-init clean --logs --seed"
-az vm deallocate --resource-group rg-demo-agent-003 --name vm-demo-image-003
-az vm generalize --resource-group rg-demo-agent-003 --name vm-demo-image-003
+az vm run-command invoke -g rg-demo-agent-003 -n vm-demo-temp-003 --command-id RunShellScript `
+  --scripts "cloud-init clean --logs --seed"
+az vm run-command invoke -g rg-demo-agent-003 -n vm-demo-temp-003 --command-id RunShellScript `
+  --scripts "waagent -force -deprovision+user"
+az vm deallocate --resource-group rg-demo-agent-003 --name vm-demo-temp-003
+az vm generalize --resource-group rg-demo-agent-003 --name vm-demo-temp-003
 ```
 
-Then publish the VM image:
+Then publish to create the image:
+  - Managed image `img-demo-agent-003-v1.0.0`
 
 ```pwsh
 az deployment group create `
   --resource-group 'rg-demo-agent-003' `
   --name "publish-image-$(Get-Date -Format 'yyyyMMddHHmmss')" `
   --template-file 'publish-image.bicep'
+```
+
+#### Test the published image
+
+Create a test VM using the image:
+
+```pwsh
+az vm create `
+  --resource-group 'rg-demo-agent-003' `
+  --name 'vm-test-agent-003' `
+  --image 'img-vm-demo-agent-003-v1.0.0' `
+  --admin-username 'azureuser' `
+  --ssh-key-values agent-ssh.pub `
+  --vnet-name 'vnet-demo-agent-australiaeast-003' `
+  --subnet 'snet-demo-temp-003' `
+  --size Standard_D4s_v6 `
+  --public-ip-sku Standard
+```
+
+Then SSH and check it works:
+
+```pwsh
+$pip = az network public-ip show --resource-group 'rg-demo-agent-003' `
+  --name 'pip-vm-demo-image-003-v6-01' | ConvertFrom-Json
+ping -c 1 $pip.ipAddress
+ssh -v -i ~/.ssh/agent-ssh.key -o IdentitiesOnly=yes "azureuser@$($pip.ipAddress)"
 ```
 
 ### Create a virtual machine scale set

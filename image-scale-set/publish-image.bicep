@@ -4,8 +4,10 @@ Creates, idempotently via Azure Resource Manager:
 
 Notes:
   The source VM must already be generalized before deployment:
-    az vm deallocate --resource-group <rg> --name <vm>
-    az vm generalize --resource-group <rg> --name <vm>
+    az vm run-command invoke -g rg-demo-agent-003 -n vm-demo-image-003 --command-id RunShellScript `
+      --scripts "sudo cloud-init clean --logs --seed" "sudo waagent -force -deprovision+user"
+    az vm deallocate --resource-group rg-demo-agent-003 --name vm-demo-image-003
+    az vm generalize --resource-group rg-demo-agent-003 --name vm-demo-image-003
 
   Follow standard naming conventions from Azure Cloud Adoption Framework,
   with deterministic naming from root parameters.
@@ -49,7 +51,7 @@ var tags = {
 }
 
 var region = resourceGroup().location
-var sourceVmName = toLower('vm-${purpose}-image-${instance}')
+var sourceVmName = toLower('vm-${purpose}-temp-${instance}')
 var targetVmName = toLower('vm-${purpose}-agent-${instance}')
 var managedImageName = toLower('img-${targetVmName}-v${imageVersion}')
 
@@ -65,12 +67,6 @@ resource managedImage 'Microsoft.Compute/images@2024-07-01' = {
     hyperVGeneration: 'V2'
     sourceVirtualMachine: {
       id: sourceVm.id
-    }
-    storageProfile: {
-      osDisk: {
-        osType: 'Linux'
-        osState: 'Generalized'
-      }
     }
   }
 }
