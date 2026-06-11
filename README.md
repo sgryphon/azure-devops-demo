@@ -168,8 +168,30 @@ ssh -v -i ~/.ssh/agent-ssh.key -o IdentitiesOnly=yes "azureuser@$($testIp.ipAddr
 
 ### Create a virtual machine scale set
 
+
+
 ### Clean up
 
+Run the following to clean up the test virtual machine, source image, and temporary source virtual machine.
+
+```
+$rg = 'rg-demo-agent-003'
+
+az vm delete -g $rg -n vm-test-agent-003 --yes
+az resource list -g $rg --query "[?contains(name,'test-agent-003') && type!='Microsoft.Compute/virtualMachines'].id" -o tsv | % { az resource delete --ids $_ }
+# Run again due to dependency order:
+az resource list -g $rg --query "[?contains(name,'test-agent-003') && type!='Microsoft.Compute/virtualMachines'].id" -o tsv | % { az resource delete --ids $_ }
+
+az image delete -g $rg -n img-demo-agent-003
+
+az vm delete -g $rg -n vm-demo-temp-003 --yes
+az network nic delete -g $rg -n nic-vm-demo-temp-003
+az network public-ip delete -g $rg -n pip-vm-demo-temp-003-v6-01
+az network vnet subnet delete -g $rg --vnet-name vnet-demo-agent-australiaeast-003 -n snet-demo-temp-003
+az network nsg delete -g $rg -n nsg-demo-temp-003
+az network nat gateway delete -g $rg -n ng-demo-temp-003
+az network public-ip delete -g $rg -n pip-ng-demo-temp-003
+```
 
 ## Linux cloud-init scale set
 
