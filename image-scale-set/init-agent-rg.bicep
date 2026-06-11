@@ -56,10 +56,10 @@ param ulaGlobalId string?
 @description('Two-hex-char vnet id (00-ff).')
 param vnetId string = '0c'
 
-@description('For tagging')
+@description('Data classification, for tagging')
 param dataClassification string = 'Non-business'
 
-@description('For tagging')
+@description('Criticality, for tagging')
 param criticality string = 'Low'
 
 // Maps one base32-like character used by uniqueString() to a hex nibble.
@@ -82,7 +82,6 @@ var tags = {
 
 var rgName = toLower('rg-${purpose}-agent-${instance}')
 var vnetName = toLower('vnet-${purpose}-agent-${region}-${instance}')
-var builderIdentityName = toLower('id-${purpose}-builder-${region}-${instance}')
 
 // Generate ULA Global ID based off the subscription unique string
 var uniqueSubscription = uniqueString(subscription().subscriptionId)
@@ -118,19 +117,7 @@ module vnet 'init-agent-rg.vnet.bicep' = {
   }
 }
 
-// module builderId 'init-agent-rg.builder-id.bicep' = {
-//   scope: rg
-//   params: {
-//     location: region
-//     managedIdentityName: builderIdentityName
-//     tags: tags
-//   }
-// }
-
 output resourceGroupName string = rg.name
 output vnetName string = vnetName
 output addressPrefixV4 string = addressPrefixV4
 output addressPrefixV6 string = addressPrefixV6
-// output imageBuilderIdentityName string = builderId.outputs.managedIdentityName
-// output imageBuilderIdentityId string = builderId.outputs.managedIdentityId
-// output imageBuilderIdentityPrincipalId string = builderId.outputs.managedIdentityPrincipalId
