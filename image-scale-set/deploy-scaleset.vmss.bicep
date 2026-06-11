@@ -28,6 +28,9 @@ param cloudInitBase64 string
 @description('DNS label prefix for per-instance public IPv6 addresses. Must be unique within the region.')
 param ipv6DomainNameLabel string
 
+@description('Resource ID of the Shared Image Gallery image version to use for VM instances.')
+param galleryImageVersionId string
+
 @description('Resource tags.')
 param tags object
 
@@ -68,10 +71,7 @@ resource vmss 'Microsoft.Compute/virtualMachineScaleSets@2024-07-01' = {
       }
       storageProfile: {
         imageReference: {
-          publisher: 'Canonical'
-          offer: 'ubuntu-24_04-lts'
-          sku: 'server'
-          version: 'latest'
+          id: galleryImageVersionId
         }
         osDisk: {
           createOption: 'FromImage'

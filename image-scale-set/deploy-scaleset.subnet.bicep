@@ -16,7 +16,7 @@ param natGatewayName string
 @description('Public IP name used by the NAT gateway. Must be globally unique within the subscription.')
 param natPipName string
 
-@description('IPv4 subnet prefix, e.g. 10.<gg>.<vv>.<ss>/27.')
+@description('IPv4 subnet prefix, e.g. 10.<vv>.<ss>.0/24.')
 param subnetPrefixV4 string
 
 @description('IPv6 subnet prefix (always /64), e.g. fd<gg>:<gggg>:<gggg>:<vv><ss>::/64.')

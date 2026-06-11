@@ -43,6 +43,9 @@ High level process:
 - Create a virtual machine scale set using the image
 - Clean up and remove the temporary virtual machine
 
+This uses an image from an Azure Computer Gallery:
+- https://learn.microsoft.com/en-us/azure/virtual-machines/vm-generalized-image-version
+
 ### Initialise the resource group and network
 
 Deploy at the subscription level to create:
@@ -127,8 +130,8 @@ az vm generalize --resource-group rg-demo-agent-003 --name vm-demo-temp-003
 ```
 
 Then run `publish-image.bicep` to create the gallery, image, image definition, and image version (may take a long time):
+  - Managed image `img-demo-agent-003` (can be deleted later)
   - Image Gallery `gal_demo_agent_003`
-  - Managed image `img-demo-agent-003`
   - Image definition `imgdefn-demo-agent-003`
   - Image version `1.0.0`
 
@@ -168,13 +171,26 @@ ssh -v -i ~/.ssh/agent-ssh.key -o IdentitiesOnly=yes "azureuser@$($testIp.ipAddr
 
 ### Create a virtual machine scale set
 
+Once the gallery is ready, the following creates the VMSS related resources:
+  - Subnet `snet-demo-agent-003`, with
+    - Network security group `nsg-demo-agent-003`, allowing inbound ICMP and SSH
+  - NAT gateway `ng-demo-agent-003`, with
+    - Egress IP `pip-ng-demo-agent-003`
+  - Virtual machine scale set `vmss-demo-agent-003`, using the specified image version
 
+```pwsh
+az deployment group create `
+  --resource-group 'rg-demo-agent-003' `
+  --name "deploy-scaleset-$(Get-Date -Format 'yyyyMMddHHmmss')" `
+  --template-file 'deploy-scaleset.bicep' `
+  --parameters sshPublicKey="$(cat ./agent-ssh.pub)" imageVersion=1.0.0
+```
 
 ### Clean up
 
 Run the following to clean up the test virtual machine, source image, and temporary source virtual machine.
 
-```
+```pwsh
 $rg = 'rg-demo-agent-003'
 
 az vm delete -g $rg -n vm-test-agent-003 --yes
