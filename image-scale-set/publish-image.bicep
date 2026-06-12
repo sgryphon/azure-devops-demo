@@ -7,10 +7,10 @@ Creates, idempotently via Azure Resource Manager:
 
 Notes:
   The source VM must already be generalized before deployment:
-    az vm run-command invoke -g rg-demo-agent-003 -n vm-demo-image-003 --command-id RunShellScript `
-      --scripts "sudo cloud-init clean --logs --seed" "sudo waagent -force -deprovision+user"
-    az vm deallocate --resource-group rg-demo-agent-003 --name vm-demo-image-003
-    az vm generalize --resource-group rg-demo-agent-003 --name vm-demo-image-003
+    az vm run-command invoke -g rg-demo-agent-003 -n vm-demo-temp-003 --command-id RunShellScript `
+      --scripts "sudo cloud-init clean --logs --seed" "sudo waagent -force -deprovision+user" 'shutdown -h now'
+    az vm deallocate --resource-group rg-demo-agent-003 --name vm-demo-temp-003
+    az vm generalize --resource-group rg-demo-agent-003 --name vm-demo-temp-003
 
   Follow standard naming conventions from Azure Cloud Adoption Framework,
   with deterministic naming from root parameters.
@@ -23,7 +23,8 @@ Example:
   az deployment group create `
     --resource-group 'rg-demo-agent-003' `
     --name "publish-image-$(Get-Date -Format 'yyyyMMddHHmmss')" `
-    --template-file 'publish-image.bicep'
+    --template-file 'publish-image.bicep' `
+    --parameters imageVersion=1.0.0
 */
 
 targetScope = 'resourceGroup'

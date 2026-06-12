@@ -157,7 +157,6 @@ module vmss 'deploy-scaleset.vmss.bicep' = {
     adminUsername: adminUsername
     sshPublicKey: sshPublicKey
     subnetId: subnet.outputs.subnetId
-    cloudInitBase64: loadFileAsBase64('cloud-init.yaml')
     ipv6DomainNameLabel: ipv6DomainNameLabel
     galleryImageVersionId: galleryImageVersionId
     tags: tags

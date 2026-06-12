@@ -22,9 +22,6 @@ param sshPublicKey string
 @description('Resource id of the dual-stack subnet the VMSS NICs attach to.')
 param subnetId string
 
-@description('Base64-encoded cloud-init payload passed as customData.')
-param cloudInitBase64 string
-
 @description('DNS label prefix for per-instance public IPv6 addresses. Must be unique within the region.')
 param ipv6DomainNameLabel string
 
@@ -56,7 +53,6 @@ resource vmss 'Microsoft.Compute/virtualMachineScaleSets@2024-07-01' = {
       osProfile: {
         computerNamePrefix: 'adoagent'
         adminUsername: adminUsername
-        customData: cloudInitBase64
         linuxConfiguration: {
           disablePasswordAuthentication: true
           ssh: {

@@ -149,7 +149,8 @@ Then run `publish-image.bicep` to create the gallery, image, image definition, a
 az deployment group create `
   --resource-group 'rg-demo-agent-003' `
   --name "publish-image-$(Get-Date -Format 'yyyyMMddHHmmss')" `
-  --template-file 'publish-image.bicep'
+  --template-file 'publish-image.bicep' `
+  --parameters imageVersion=1.0.0
 ```
 
 #### Test the published image
@@ -284,7 +285,7 @@ dotnet --version
 docker --version
 ```
 
-Note that from the machine you can ping IPv6, but IPv4 is more restricted through the network gateway:
+Note that from the machine you can ping IPv6, but IPv4 is more restricted through the network gateway.
 
 ### Connecting via Azure Portal
 
