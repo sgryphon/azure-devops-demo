@@ -79,7 +79,7 @@ param criticality string = 'Low'
 func base32CharToHex(c string) string =>
   substring(
     '0123456789abcdef',
-    max(indexOf('0123456789abcdefghijklmnopqrstuv', toLower(c)), 0) % 16,
+    max(indexOf('abcdefghijklmnopqrstuvwxyz234567', toLower(c)), 0) % 16,
     1
   )
 
